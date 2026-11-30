@@ -39,6 +39,22 @@ export function updateAdminOrderStatus(id, payload, token) {
   });
 }
 
+/**
+ * Admin role only. Returns the updated whatsappConfirmation.
+ * confirmPossibleDuplicate: only after the admin agrees the customer may get it twice.
+ */
+export function resendWhatsAppConfirmation(
+  id,
+  { confirmPossibleDuplicate = false } = {},
+  token,
+) {
+  return apiRequest(`/admin/orders/${id}/whatsapp-confirmation/resend`, {
+    method: "POST",
+    body: confirmPossibleDuplicate ? { confirmPossibleDuplicate: true } : {},
+    token,
+  });
+}
+
 /** Create a manual / offline order from the admin panel. */
 export function createAdminOrder(payload, token) {
   return apiRequest("/admin/orders", {

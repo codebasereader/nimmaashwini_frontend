@@ -3,6 +3,7 @@ import { StatusPill } from "../../components/AdminDataTable";
 import { AdminSelect } from "../../components/AdminFormFields";
 import { TAX_TYPE_IGST } from "../../../lib/gst";
 import { formatINR } from "./orderMath";
+import WhatsAppConfirmationSection from "./WhatsAppConfirmationSection";
 
 function formatDateTime(iso) {
   if (!iso) return "—";
@@ -196,6 +197,12 @@ export default function OrderDetailDrawer({
               </div>
             </Section>
           )}
+
+          <WhatsAppConfirmationSection
+            key={order.id || order._id}
+            order={order}
+            readOnly={readOnly}
+          />
 
           <Section title="Customer">
             <div className="grid gap-4 sm:grid-cols-2">

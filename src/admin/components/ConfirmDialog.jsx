@@ -5,6 +5,7 @@ export default function ConfirmDialog({
   title,
   message,
   confirmLabel = "Delete",
+  loadingLabel = "Deleting...",
   onConfirm,
   onCancel,
   loading = false,
@@ -44,7 +45,7 @@ export default function ConfirmDialog({
                 disabled={loading}
                 className="btn rounded-sm bg-terracotta-600 px-5 py-2.5 text-[0.7rem] text-white hover:bg-terracotta-500 disabled:opacity-60"
               >
-                {loading ? "Deleting..." : confirmLabel}
+                {loading ? loadingLabel : confirmLabel}
               </button>
             </div>
           </motion.div>
