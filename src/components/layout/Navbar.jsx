@@ -211,7 +211,7 @@ export default function Navbar() {
               >
                 <Link to="/" className="focus-ring inline-block">
                   <img
-                    src="/anp_logo.webp"
+                    src="/anp_logo_sm.webp"
                     alt="Nimma Ashwini Be Natural"
                     className={`w-auto object-contain transition-all duration-300 ${
                       isAtTop
@@ -271,7 +271,7 @@ export default function Navbar() {
             >
               <div className="mb-8 flex items-center justify-between gap-4">
                 <img
-                  src="/anp_logo.webp"
+                  src="/anp_logo_sm.webp"
                   alt="Nimma Ashwini Be Natural"
                   className="h-16 w-auto object-contain sm:h-[4.5rem]"
                 />

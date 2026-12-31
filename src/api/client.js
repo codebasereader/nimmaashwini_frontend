@@ -7,11 +7,12 @@ function buildApiUrl(path) {
 }
 
 export class ApiError extends Error {
-  constructor(message, status, errors) {
+  constructor(message, status, errors, retryAfter = null) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.errors = errors;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -62,6 +63,7 @@ export async function apiRequest(path, options = {}) {
       payload.message || "Request failed",
       response.status,
       payload.errors,
+      Number(response.headers.get("Retry-After")) || null,
     );
   }
 

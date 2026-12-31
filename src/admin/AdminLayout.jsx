@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
 import Seo from "../components/Seo";
 import {
@@ -20,7 +21,11 @@ export default function AdminLayout() {
         }`}
       >
         <main className="px-4 py-6 sm:px-6 md:px-8 lg:py-10">
-          <Outlet />
+          <Suspense
+            fallback={<p className="text-body-sm text-brown-500">Loading…</p>}
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

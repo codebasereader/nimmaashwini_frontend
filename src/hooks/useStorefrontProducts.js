@@ -23,6 +23,13 @@ async function loadStorefrontProducts() {
   return inflight;
 }
 
+/** Start the request early so products are ready when the logo screen ends. */
+export function preloadStorefrontProducts() {
+  loadStorefrontProducts().catch(() => {
+    // The hook retries and reports the error.
+  });
+}
+
 export function useStorefrontProducts() {
   const [items, setItems] = useState(cachedItems || []);
   const [status, setStatus] = useState(cachedItems ? "success" : "loading");

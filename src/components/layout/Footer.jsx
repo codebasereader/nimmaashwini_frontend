@@ -222,7 +222,7 @@ export default function Footer() {
                 className="focus-ring inline-flex h-20 w-20 items-center justify-center rounded-full bg-white p-2 sm:h-24 sm:w-24 sm:p-2.5 lg:h-28 lg:w-28 lg:p-3 xl:h-32 xl:w-32"
               >
                 <img
-                  src="/anp_logo.webp"
+                  src="/anp_logo_sm.webp"
                   alt="Nimma Ashwini Be Natural"
                   loading="lazy"
                   className="h-full w-full object-contain"

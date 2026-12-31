@@ -1,4 +1,3 @@
-import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import {
   B2CS_COLUMNS,
@@ -151,6 +150,8 @@ export async function downloadGstr1Excel({
   hsnRows = [],
   hsnSummary,
 }) {
+  // Loaded on demand: exceljs is large and only needed when exporting.
+  const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Nimma Ashwini Admin";
   workbook.created = new Date();

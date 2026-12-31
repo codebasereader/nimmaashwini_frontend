@@ -11,9 +11,9 @@ export function createOrder(payload) {
  * Public order confirmation after PhonePe redirect.
  * GET /api/orders/confirmation?merchantOrderId=...
  */
-export function fetchOrderConfirmation(merchantOrderId) {
+export function fetchOrderConfirmation(merchantOrderId, { signal } = {}) {
   const id = encodeURIComponent(String(merchantOrderId || "").trim());
-  return apiRequest(`/orders/confirmation?merchantOrderId=${id}`);
+  return apiRequest(`/orders/confirmation?merchantOrderId=${id}`, { signal });
 }
 
 /**

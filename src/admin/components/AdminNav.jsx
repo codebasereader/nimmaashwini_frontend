@@ -24,81 +24,105 @@ export const SIDEBAR_COLLAPSED_W = "w-16";
 export const CONTENT_EXPANDED_PL = "pl-52 sm:pl-56";
 export const CONTENT_COLLAPSED_PL = "pl-16";
 
-/** Shared admin nav — parent items may include `children` for submenus. */
-export const ADMIN_NAV_ITEMS = [
+/** Admin nav, grouped under headings. Items may include `children` for submenus. */
+const ADMIN_NAV_SECTIONS = [
   {
-    id: "categories",
-    label: "Categories",
-    to: "/admin/categories",
-    icon: LayoutList,
-  },
-  {
-    id: "catalog-products",
-    label: "Catalog",
-    to: "/admin/products",
-    icon: Package,
-  },
-  {
-    id: "orders",
-    label: "Orders",
-    to: "/admin/orders",
-    icon: ClipboardList,
-  },
-  {
-    id: "customers",
-    label: "Customer Data",
-    to: "/admin/customers",
-    icon: Users,
-  },
-  {
-    id: "expenses",
-    label: "Expenses",
-    to: "/admin/expenses",
-    icon: Receipt,
-  },
-  {
-    id: "insights",
-    label: "Insights",
-    to: "/admin/insights",
-    icon: LayoutDashboard,
-  },
-  {
-    id: "master-data",
-    label: "Master Data",
-    icon: Database,
-    children: [
+    id: "business",
+    heading: "Business",
+    items: [
       {
-        id: "vendors",
-        label: "Vendors",
-        to: "/admin/vendors",
-      },
-      // {
-      //   id: "master-products",
-      //   label: "Products",
-      //   to: "/admin/master-products",
-      // },
-      {
-        id: "expense-categories",
-        label: "Expense Categories",
-        to: "/admin/expense-categories",
+        id: "insights",
+        label: "Insights",
+        to: "/admin/insights",
+        icon: LayoutDashboard,
       },
       {
-        id: "users",
-        label: "Users",
-        to: "/admin/users",
+        id: "orders",
+        label: "Orders",
+        to: "/admin/orders",
+        icon: ClipboardList,
       },
       {
-        id: "invoice-number",
-        label: "Invoice Number",
-        to: "/admin/invoice-number",
+        id: "expenses",
+        label: "Expenses",
+        to: "/admin/expenses",
+        icon: Receipt,
       },
     ],
   },
   {
-    id: "gstr1",
-    label: "GSTR-1 Filing",
-    to: "/admin/gstr1",
-    icon: FileSpreadsheet,
+    id: "store",
+    heading: "Store",
+    items: [
+      {
+        id: "catalog-products",
+        label: "Catalog",
+        to: "/admin/products",
+        icon: Package,
+      },
+      {
+        id: "categories",
+        label: "Categories",
+        to: "/admin/categories",
+        icon: LayoutList,
+      },
+    ],
+  },
+  {
+    id: "customers",
+    heading: "Customers",
+    items: [
+      {
+        id: "customers",
+        label: "Customer Data",
+        to: "/admin/customers",
+        icon: Users,
+      },
+    ],
+  },
+  {
+    id: "setup",
+    heading: "Setup & Tax",
+    items: [
+      {
+        id: "master-data",
+        label: "Master Data",
+        icon: Database,
+        children: [
+          {
+            id: "vendors",
+            label: "Vendors",
+            to: "/admin/vendors",
+          },
+          // {
+          //   id: "master-products",
+          //   label: "Products",
+          //   to: "/admin/master-products",
+          // },
+          {
+            id: "expense-categories",
+            label: "Expense Categories",
+            to: "/admin/expense-categories",
+          },
+          {
+            id: "users",
+            label: "Users",
+            to: "/admin/users",
+          },
+          {
+            id: "invoice-number",
+            label: "Invoice Number",
+            to: "/admin/invoice-number",
+          },
+        ],
+      },
+      {
+        id: "gstr1",
+        label: "GSTR-1 Filing",
+        to: "/admin/gstr1",
+        icon: FileSpreadsheet,
+      },
+    ],
   },
 ];
 
@@ -255,7 +279,7 @@ export function AdminSidebar({ collapsed, onToggle }) {
           className={`flex min-w-0 items-center ${collapsed ? "justify-center" : "gap-3"}`}
         >
           <img
-            src="/anp_logo.webp"
+            src="/anp_logo_sm.webp"
             alt="Nimma Ashwini"
             className="h-9 w-auto shrink-0 object-contain"
           />
@@ -291,39 +315,59 @@ export function AdminSidebar({ collapsed, onToggle }) {
         }`}
         aria-label="Admin sections"
       >
-        {ADMIN_NAV_ITEMS.map((item) => {
-          if (item.children?.length) {
-            return (
-              <NavParentItem
-                key={item.id}
-                item={item}
-                collapsed={collapsed}
-              />
-            );
-          }
-
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.id}
-              to={item.to}
-              title={collapsed ? item.label : undefined}
-              className={({ isActive }) => sideNavLinkClass(isActive, collapsed)}
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon
-                    {...iconProps(20)}
-                    className={`shrink-0 ${isActive ? "text-white" : "text-brown-400"}`}
+        {ADMIN_NAV_SECTIONS.map((section, index) => (
+          <div
+            key={section.id}
+            role="group"
+            aria-label={section.heading}
+            className={`flex flex-col gap-1 ${
+              index === 0
+                ? ""
+                : collapsed
+                  ? "mt-2 border-t border-cream-300 pt-3"
+                  : "mt-4"
+            }`}
+          >
+            {!collapsed && (
+              <p className="px-3 pb-1 text-[0.62rem] font-semibold tracking-[0.14em] text-olive-700 uppercase">
+                {section.heading}
+              </p>
+            )}
+            {section.items.map((item) => {
+              if (item.children?.length) {
+                return (
+                  <NavParentItem
+                    key={item.id}
+                    item={item}
+                    collapsed={collapsed}
                   />
-                  {!collapsed && (
-                    <span className="truncate">{item.label}</span>
+                );
+              }
+
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.id}
+                  to={item.to}
+                  title={collapsed ? item.label : undefined}
+                  className={({ isActive }) => sideNavLinkClass(isActive, collapsed)}
+                >
+                  {({ isActive }) => (
+                    <>
+                      <Icon
+                        {...iconProps(20)}
+                        className={`shrink-0 ${isActive ? "text-white" : "text-brown-400"}`}
+                      />
+                      {!collapsed && (
+                        <span className="truncate">{item.label}</span>
+                      )}
+                    </>
                   )}
-                </>
-              )}
-            </NavLink>
-          );
-        })}
+                </NavLink>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       <div

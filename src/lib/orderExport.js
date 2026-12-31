@@ -1,4 +1,3 @@
-import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { downloadAdminOrdersExport, fetchAdminOrders } from "../api/adminOrders";
 import { normalizeListResponse } from "../store/slices/crudHelpers";
@@ -155,6 +154,8 @@ export async function downloadOrdersExcelClient({
   paymentStatus,
   search,
 }) {
+  // Loaded on demand: exceljs is large and only needed when exporting.
+  const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Nimma Ashwini Admin";
   workbook.created = new Date();

@@ -1,32 +1,33 @@
-import { useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import AdminLayout from "./admin/AdminLayout";
 import ProtectedRoute from "./admin/components/ProtectedRoute";
-import CategoriesPage from "./admin/pages/categories/CategoriesPage";
-import ExpensesPage from "./admin/pages/expenses/ExpensesPage";
-import ExpenseCategoriesPage from "./admin/pages/expenses/ExpenseCategoriesPage";
-import Gstr1Page from "./admin/pages/gst/Gstr1Page";
-import InsightsPage from "./admin/pages/insights/InsightsPage";
-import MasterProductsPage from "./admin/pages/master-data/MasterProductsPage";
-import UsersPage from "./admin/pages/master-data/UsersPage";
-import InvoiceSettingsPage from "./admin/pages/master-data/InvoiceSettingsPage";
-import VendorsPage from "./admin/pages/master-data/VendorsPage";
-import OrdersPage from "./admin/pages/orders/OrdersPage";
-import CustomersPage from "./admin/pages/customers/CustomersPage";
-import ProductsPage from "./admin/pages/catalog/ProductsPage";
 import AppLayout from "./components/layout/AppLayout";
 import ScrollToTop from "./components/ScrollToTop";
 import LogoLoader from "./components/sections/logoloader";
 import useDocumentVisibilityTitle from "./hooks/useDocumentVisibilityTitle";
 import HomePage from "./pages/HomePage";
 import LegalPage from "./pages/LegalPage";
-import LoginPage from "./pages/LoginPage";
 import ProductPage from "./pages/ProductPage";
 import CartPage from "./pages/CartPage";
 import CheckoutPage from "./pages/CheckoutPage";
-import PaymentFailurePage from "./pages/PaymentFailurePage";
-import PaymentSuccessPage from "./pages/PaymentSuccessPage";
+import PaymentResultPage from "./pages/PaymentResultPage";
 import NotFoundPage from "./pages/NotFoundPage";
+
+// Admin code is split out so shoppers never download it.
+const AdminLayout = lazy(() => import("./admin/AdminLayout"));
+const CategoriesPage = lazy(() => import("./admin/pages/categories/CategoriesPage"));
+const ExpensesPage = lazy(() => import("./admin/pages/expenses/ExpensesPage"));
+const ExpenseCategoriesPage = lazy(() => import("./admin/pages/expenses/ExpenseCategoriesPage"));
+const Gstr1Page = lazy(() => import("./admin/pages/gst/Gstr1Page"));
+const InsightsPage = lazy(() => import("./admin/pages/insights/InsightsPage"));
+const MasterProductsPage = lazy(() => import("./admin/pages/master-data/MasterProductsPage"));
+const UsersPage = lazy(() => import("./admin/pages/master-data/UsersPage"));
+const InvoiceSettingsPage = lazy(() => import("./admin/pages/master-data/InvoiceSettingsPage"));
+const VendorsPage = lazy(() => import("./admin/pages/master-data/VendorsPage"));
+const OrdersPage = lazy(() => import("./admin/pages/orders/OrdersPage"));
+const CustomersPage = lazy(() => import("./admin/pages/customers/CustomersPage"));
+const ProductsPage = lazy(() => import("./admin/pages/catalog/ProductsPage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
 
 function isStandaloneRoute(pathname) {
   return pathname === "/login" || pathname.startsWith("/admin");
@@ -36,16 +37,18 @@ const App = () => {
   const location = useLocation();
   const standalone = isStandaloneRoute(location.pathname);
   const [isLoading, setIsLoading] = useState(!standalone);
+  const finishLoading = useCallback(() => setIsLoading(false), []);
 
   useDocumentVisibilityTitle();
 
   if (isLoading && !standalone) {
-    return <LogoLoader onComplete={() => setIsLoading(false)} />;
+    return <LogoLoader onComplete={finishLoading} />;
   }
 
   return (
     <>
       <ScrollToTop />
+      <Suspense fallback={<div className="min-h-screen bg-cream-100" />}>
       <Routes>
       <Route path="/login" element={<LoginPage />} />
 
@@ -92,7 +95,7 @@ const App = () => {
         path="/payment-success"
         element={
           <AppLayout>
-            <PaymentSuccessPage />
+            <PaymentResultPage />
           </AppLayout>
         }
       />
@@ -100,7 +103,7 @@ const App = () => {
         path="/payment-failure"
         element={
           <AppLayout>
-            <PaymentFailurePage />
+            <PaymentResultPage />
           </AppLayout>
         }
       />
@@ -165,6 +168,7 @@ const App = () => {
         }
       />
     </Routes>
+      </Suspense>
     </>
   );
 };

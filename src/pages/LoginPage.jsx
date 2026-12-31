@@ -54,7 +54,7 @@ export default function LoginPage() {
       <div className="relative w-full max-w-md">
         <div className="mb-8 text-center">
           <img
-            src="/anp_logo.webp"
+            src="/anp_logo_sm.webp"
             alt="Nimma Ashwini"
             className="mx-auto h-24 w-auto object-contain"
           />

@@ -1,4 +1,3 @@
-import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import {
   downloadExpensesExport,
@@ -127,6 +126,8 @@ export async function downloadExpensesExcelClient({
   search,
   vendorLabel,
 }) {
+  // Loaded on demand: exceljs is large and only needed when exporting.
+  const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Nimma Ashwini Admin";
   workbook.created = new Date();
