@@ -33,14 +33,12 @@ export async function downloadInvoices(orders, token) {
     Object.keys(FONT_URLS).map((name, index) => [name, fontBytes[index]]),
   );
   const { signatureImage, bank } = settings.invoice || {};
-  const signature = signatureImage
-    ? {
-        bytes: await loadBytes(signatureImage),
-        type: signatureImage.startsWith("data:image/png")
-          ? "image/png"
-          : "image/jpeg",
-      }
-    : null;
+  const signatureBytes = signatureImage ? await loadBytes(signatureImage) : null;
+  // The live backend gives a link, not a data URL, so check the file itself.
+  const signature = signatureBytes && {
+    bytes: signatureBytes,
+    type: signatureBytes[0] === 0x89 ? "image/png" : "image/jpeg",
+  };
 
   const pdf = await buildInvoicePdf({
     orders,
