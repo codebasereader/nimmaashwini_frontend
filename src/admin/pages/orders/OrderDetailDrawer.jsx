@@ -2,6 +2,7 @@ import AdminDrawer from "../../components/AdminDrawer";
 import { StatusPill } from "../../components/AdminDataTable";
 import { AdminSelect } from "../../components/AdminFormFields";
 import { TAX_TYPE_IGST } from "../../../lib/gst";
+import { getOrderNumber } from "../../../lib/order";
 import { formatINR } from "./orderMath";
 import WhatsAppConfirmationSection from "./WhatsAppConfirmationSection";
 
@@ -102,7 +103,7 @@ export default function OrderDetailDrawer({
       open={open}
       onClose={onClose}
       title="Order Details"
-      subtitle={order?.orderNumber || undefined}
+      subtitle={getOrderNumber(order) || undefined}
       size="lg"
       nested={nested}
       headerActions={
@@ -152,7 +153,12 @@ export default function OrderDetailDrawer({
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <DetailRow label="Order Number" value={order.orderNumber} />
+            <DetailRow
+              label="Order Number"
+              value={
+                getOrderNumber(order) || "Not issued (payment not completed)"
+              }
+            />
             <DetailRow
               label="Order Date"
               value={formatDate(order.orderDate || order.createdAt)}

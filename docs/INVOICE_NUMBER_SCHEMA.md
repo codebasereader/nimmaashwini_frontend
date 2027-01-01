@@ -7,6 +7,8 @@
 
 This document defines the **shared invoice / order number sequence**. In this product, **`orderNumber` is the invoice number** (GSTR-1, customer invoices, admin Orders page all use the same value). There is no separate `invoiceNumber` field.
 
+> **Allocation timing changed (1 Jan 2027):** numbers are assigned only when payment is `COMPLETED`, not at order creation. [ORDER_NUMBER_AFTER_PAYMENT.md](./ORDER_NUMBER_AFTER_PAYMENT.md) replaces §5 below.
+
 ---
 
 ## ⚠️ Format change — supersedes `NA-YYYY-NNNNN` below

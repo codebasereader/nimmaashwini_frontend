@@ -1,6 +1,7 @@
 import AdminDrawer from "../../components/AdminDrawer";
 import AdminDataTable, { StatusPill } from "../../components/AdminDataTable";
 import { formatINR } from "../orders/orderMath";
+import { getOrderNumber } from "../../../lib/order";
 
 function formatDate(iso) {
   if (!iso) return "—";
@@ -70,7 +71,7 @@ export default function CustomerDetailDrawer({
           onClick={() => onOpenOrder?.(row)}
           className="focus-ring rounded-sm font-semibold text-olive-800 underline-offset-2 hover:underline"
         >
-          {row.orderNumber || row.orderId || "—"}
+          {getOrderNumber(row) || "View"}
         </button>
       ),
     },

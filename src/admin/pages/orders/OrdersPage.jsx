@@ -10,6 +10,7 @@ import {
   loadAdminOrders,
 } from "../../../store/slices/adminOrdersSlice";
 import { iconProps } from "../../../lib/icons";
+import { getOrderNumber } from "../../../lib/order";
 import { exportAdminOrders } from "../../../lib/orderExport";
 import AdminDataTable, { StatusPill } from "../../components/AdminDataTable";
 import AdminPagination from "../../components/AdminPagination";
@@ -335,7 +336,7 @@ export default function OrdersPage() {
           checked={Boolean(selectedOrders[row.id])}
           onChange={() => toggleOrder(row)}
           onClick={(event) => event.stopPropagation()}
-          aria-label={`Select order ${row.orderNumber || ""}`}
+          aria-label={`Select order ${getOrderNumber(row) || row.customer?.name || ""}`}
           className="size-4 cursor-pointer accent-olive-800"
         />
       ),
@@ -345,7 +346,7 @@ export default function OrdersPage() {
       label: "Order #",
       render: (row) => (
         <span className="font-medium text-brown-900">
-          {row.orderNumber || "—"}
+          {getOrderNumber(row) || "—"}
           {(row.manual_entry || row.manualEntry) && (
             <span className="ml-2 inline-flex rounded-full bg-olive-100 px-1.5 py-0.5 text-[0.55rem] font-semibold tracking-wider text-olive-800 uppercase">
               Manual

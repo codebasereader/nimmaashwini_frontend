@@ -6,6 +6,22 @@ import {
   TAX_TYPE_IGST,
 } from "./gst";
 
+/** Manual admin orders are always entered as already paid. */
+export function isPaidOrder(order) {
+  const manual = Boolean(order?.manual_entry ?? order?.manualEntry);
+  return (
+    manual || String(order?.paymentStatus || "").toUpperCase() === "COMPLETED"
+  );
+}
+
+/**
+ * The order number is the GST invoice number, so only paid orders may show one.
+ * Returns "" otherwise. See docs/ORDER_NUMBER_AFTER_PAYMENT.md
+ */
+export function getOrderNumber(order) {
+  return isPaidOrder(order) ? order?.orderNumber || "" : "";
+}
+
 /**
  * Build checkout / public order payload with GST place-of-supply split.
  * Catalog prices are GST-inclusive (5%) — tax is extracted, never added.

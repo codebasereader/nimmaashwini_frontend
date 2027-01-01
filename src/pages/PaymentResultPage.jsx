@@ -9,6 +9,7 @@ import { usePaymentResult } from "../hooks/usePaymentResult";
 import { claimCartClearForOrder } from "../lib/cartStorage";
 import { buildWhatsAppUrl, WHATSAPP_DISPLAY } from "../lib/checkout";
 import { iconProps } from "../lib/icons";
+import { getOrderNumber } from "../lib/order";
 import { getMerchantOrderIdFromSearchParams } from "../lib/paymentOrder";
 
 const DEFAULT_RETRY_WAIT_SECONDS = 5;
@@ -148,10 +149,13 @@ export default function PaymentResultPage() {
   const tone = TONES[content.tone];
   const Icon = content.icon;
   const checking = view === "loading" || view === "pending";
-  const reference = order?.orderNumber || merchantOrderId;
+  const orderNumber = getOrderNumber(order);
+  const reference = orderNumber || merchantOrderId;
   const supportUrl = buildWhatsAppUrl(
     reference
-      ? `Hello Nimma Ashwini, I need help with my payment for order ${reference}.`
+      ? `Hello Nimma Ashwini, I need help with my payment. ${
+          orderNumber ? "Order number" : "Payment reference"
+        }: ${reference}`
       : "Hello Nimma Ashwini, I need help with a payment on checkout.",
   );
 
@@ -186,7 +190,7 @@ export default function PaymentResultPage() {
               {reference ? (
                 <p className="mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-cream-300 bg-cream-50 px-4 py-2 text-body-sm text-brown-700">
                   <Leaf {...iconProps(14)} className="text-olive-700" />
-                  Order ID:{" "}
+                  {orderNumber ? "Order number:" : "Payment reference:"}{" "}
                   <span className="font-semibold break-all text-brown-900">
                     {reference}
                   </span>

@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, MapPin, Package, Phone, Printer, X } from "lucide-react";
 import { iconProps } from "../../../lib/icons";
+import { isPaidOrder } from "../../../lib/order";
 
 const MAX_ITEM_LINES = 3;
 const SENDER_CUSTOMER_ID = "1825201953";
@@ -14,17 +15,44 @@ function formatLabelDate(date) {
   }).format(date);
 }
 
-function isPaid(order) {
-  const manual = Boolean(order?.manual_entry ?? order?.manualEntry);
-  return manual || String(order?.paymentStatus || "").toUpperCase() === "COMPLETED";
+const FULL_ITEMS_MIN_FIT = 0.8;
+const MIN_FIT = 0.6;
+const FIT_STEP = 0.04;
+
+/**
+ * Shrink the delivery text until the whole address fits. If that would make it
+ * too small, collapse the items list first and use the space it frees.
+ */
+function fitDeliveryText(sheet) {
+  const block = sheet.querySelector("[data-label-address]");
+  if (!block) return;
+  // Rounding can report 1px over; the block's bottom padding absorbs it.
+  const fits = () => block.scrollHeight <= block.clientHeight + 1;
+
+  const shrinkTo = (minimum) => {
+    for (let fit = 1; fit >= minimum; fit -= FIT_STEP) {
+      sheet.style.setProperty("--label-fit", fit.toFixed(2));
+      if (fits()) return true;
+    }
+    return false;
+  };
+
+  delete sheet.dataset.compact;
+  if (shrinkTo(FULL_ITEMS_MIN_FIT)) return;
+  sheet.dataset.compact = "true";
+  shrinkTo(MIN_FIT);
+}
+
+function fitText(points) {
+  return `calc(${points}pt * var(--label-fit, 1))`;
 }
 
 /**
- * 100mm x 100mm shipping label. Sizes are in mm/pt so the printed output
- * matches the sheet regardless of screen DPI. Fills are limited to solid
- * bands so a monochrome thermal printer renders them cleanly.
+ * Shipping label for a 4in x 4in thermal sheet. Sizes are in mm/pt so the
+ * printed output matches the sheet regardless of screen DPI. Brand colours are
+ * intentional: labels are printed in colour.
  */
-export function OrderLabel({ order, printDate }) {
+function OrderLabel({ order, printDate }) {
   const customer = order?.customer || {};
   const items = order?.items || [];
   const shownItems = items.slice(0, MAX_ITEM_LINES);
@@ -36,14 +64,22 @@ export function OrderLabel({ order, printDate }) {
 
   const cityLine = [customer.city, customer.state].filter(Boolean).join(", ");
 
+  const sheetRef = useCallback((sheet) => {
+    if (!sheet) return;
+    fitDeliveryText(sheet);
+    // Text is wider or narrower once the web fonts arrive.
+    document.fonts?.ready.then(() => fitDeliveryText(sheet));
+  }, []);
+
   return (
     <div
-      className="label-sheet relative flex flex-col overflow-hidden bg-white font-sans text-black"
-      style={{ width: "100mm", height: "99.5mm", border: "0.5mm solid #3d4a22" }}
+      ref={sheetRef}
+      className="label-sheet group/label relative flex flex-col overflow-hidden bg-white font-sans text-black"
+      style={{ width: "100mm", height: "100mm", border: "0.5mm solid #3d4a22" }}
     >
       {/* Brand header */}
       <div
-        className="flex items-center gap-[2.5mm] bg-olive-800 px-[3mm] text-white"
+        className="flex shrink-0 items-center gap-[2.5mm] bg-olive-800 px-[3mm] text-white"
         style={{ height: "14mm" }}
       >
         <div
@@ -51,7 +87,7 @@ export function OrderLabel({ order, printDate }) {
           style={{ width: "11.5mm", height: "11.5mm" }}
         >
           <img
-            src="/anp_logo.webp"
+            src="/anp_logo_sm.webp"
             alt=""
             style={{ width: "9.5mm", height: "9.5mm", objectFit: "contain" }}
           />
@@ -79,39 +115,42 @@ export function OrderLabel({ order, printDate }) {
           </p>
         </div>
       </div>
-      <div className="bg-gold-500" style={{ height: "1.1mm" }} />
+
+      <div className="shrink-0 bg-gold-500" style={{ height: "1.1mm" }} />
 
       {/* Deliver to */}
       <div className="flex flex-1 gap-[2.5mm] px-[3mm] py-[2mm]" style={{ minHeight: 0 }}>
-        <div className="min-w-0 flex-1">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <p
-            className="mb-[1mm] inline-flex items-center gap-[1mm] rounded-sm bg-olive-800 px-[1.6mm] py-[0.4mm] font-bold tracking-[0.18em] text-white uppercase"
+            className="mb-[1mm] inline-flex shrink-0 self-start items-center gap-[1mm] rounded-sm bg-olive-800 px-[1.6mm] py-[0.4mm] font-bold tracking-[0.18em] text-white uppercase"
             style={{ fontSize: "5.5pt" }}
           >
             <MapPin size={7} strokeWidth={2.5} aria-hidden="true" />
             Deliver to
           </p>
+          <div data-label-address className="min-h-0 overflow-hidden pb-[0.5mm] break-words">
           <p
-            className="line-clamp-2 leading-tight font-bold text-inherit"
-            style={{ fontSize: "12.5pt" }}
+            className="leading-tight font-bold text-inherit"
+            style={{ fontSize: fitText(12.5) }}
           >
             {customer.name || "—"}
           </p>
           <p
-            className="mt-[0.8mm] line-clamp-2 leading-snug text-inherit"
-            style={{ fontSize: "8pt" }}
+            className="mt-[0.8mm] leading-snug text-inherit"
+            style={{ fontSize: fitText(8) }}
           >
             {customer.address}
             {customer.landmark ? `, ${customer.landmark}` : ""}
           </p>
-          <p className="mt-[0.4mm] leading-snug font-semibold text-inherit" style={{ fontSize: "8pt" }}>
+          <p className="mt-[0.4mm] leading-snug font-semibold text-inherit" style={{ fontSize: fitText(8) }}>
             {cityLine}
             {customer.country && customer.country !== "India"
               ? `, ${customer.country}`
               : ""}
           </p>
+          </div>
           <p
-            className="mt-[1mm] flex items-baseline gap-[1mm] font-bold text-inherit"
+            className="mt-[1mm] flex shrink-0 items-baseline gap-[1mm] font-bold text-inherit"
             style={{ fontSize: "10.5pt" }}
           >
             <Phone size={11} strokeWidth={2.5} aria-hidden="true" className="self-center" />
@@ -142,7 +181,7 @@ export function OrderLabel({ order, printDate }) {
 
       {/* Items */}
       <div
-        className="mx-[3mm] mb-[2mm] rounded-md border border-olive-800"
+        className="mx-[3mm] mb-[2mm] shrink-0 rounded-md border border-olive-800"
         style={{ fontSize: "7.2pt" }}
       >
         <p
@@ -159,7 +198,9 @@ export function OrderLabel({ order, printDate }) {
           {shownItems.map((item, index) => (
             <li
               key={`${item.productId}-${item.variantId || index}`}
-              className="flex gap-[1.5mm]"
+              className={`flex gap-[1.5mm] ${
+                index > 0 ? "group-data-[compact]/label:hidden" : ""
+              }`}
             >
               <span className="w-[6mm] shrink-0 font-bold">{item.quantity}×</span>
               <span className="min-w-0 flex-1 truncate">
@@ -169,8 +210,13 @@ export function OrderLabel({ order, printDate }) {
             </li>
           ))}
           {hiddenCount > 0 && (
-            <li className="font-bold">
+            <li className="font-bold group-data-[compact]/label:hidden">
               + {hiddenCount} more item{hiddenCount > 1 ? "s" : ""}
+            </li>
+          )}
+          {items.length > 1 && (
+            <li className="hidden font-bold group-data-[compact]/label:block">
+              + {items.length - 1} more item{items.length > 2 ? "s" : ""}
             </li>
           )}
           {items.length === 0 && <li>—</li>}
@@ -179,7 +225,7 @@ export function OrderLabel({ order, printDate }) {
 
       {/* From */}
       <div
-        className="mx-[3mm] mb-[1.5mm] rounded-md border border-dashed border-olive-800 px-[2mm] py-[0.8mm] leading-snug"
+        className="mx-[3mm] mb-[1.5mm] shrink-0 rounded-md border border-dashed border-olive-800 px-[2mm] py-[0.8mm] leading-snug"
         style={{ fontSize: "5.8pt" }}
       >
         <div className="flex items-center justify-between gap-[1mm]">
@@ -200,7 +246,7 @@ export function OrderLabel({ order, printDate }) {
 
       {/* Prepaid */}
       <div
-        className="flex items-center justify-between bg-terracotta-600 px-[3mm] text-white"
+        className="flex shrink-0 items-center justify-between bg-terracotta-600 px-[3mm] text-white"
         style={{ height: "12.5mm" }}
       >
         <div className="leading-none">
@@ -234,12 +280,14 @@ export function OrderLabel({ order, printDate }) {
 }
 
 /**
- * Preview + print dialog for one or many orders (one 10x10cm page each).
- * Rendered in a portal so print CSS can isolate it. "Save as PDF" in the
- * browser print dialog is how labels are downloaded.
+ * Preview + print dialog for one or many orders (one 4x4 inch page each).
+ * Rendered in a portal so print CSS can isolate it. Unpaid orders are left
+ * out, because every label says PREPAID. The browser picks the printer: a web
+ * page can neither detect nor choose one.
  */
 export default function OrderLabelModal({ orders, printDate, onClose }) {
   const open = Boolean(orders?.length);
+  const previewRef = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -252,8 +300,19 @@ export default function OrderLabelModal({ orders, printDate, onClose }) {
 
   if (!open) return null;
 
-  const count = orders.length;
-  const unpaidCount = orders.filter((order) => !isPaid(order)).length;
+  const printable = orders.filter(isPaidOrder);
+  const count = printable.length;
+  const unpaid = orders.filter((order) => !isPaidOrder(order));
+
+  const handlePrint = async () => {
+    // Printing before these load would leave blank logos or the wrong font.
+    const images = [...(previewRef.current?.querySelectorAll("img") || [])];
+    await Promise.allSettled([
+      document.fonts?.ready,
+      ...images.map((image) => image.decode()),
+    ]);
+    window.print();
+  };
 
   return createPortal(
     <div
@@ -270,11 +329,11 @@ export default function OrderLabelModal({ orders, printDate, onClose }) {
         <div className="label-modal-chrome flex items-start justify-between gap-3 border-b border-cream-300 px-5 py-4">
           <div>
             <h3 className="font-display text-xl text-brown-900">
-              {count === 1 ? "Shipping label" : `${count} shipping labels`}
+              {count > 1 ? `${count} shipping labels` : "Shipping label"}
             </h3>
             <p className="text-body-sm text-brown-500">
-              {count === 1 ? orders[0].orderNumber : "One label per page"} · 10
-              cm × 10 cm thermal
+              {count === 1 ? printable[0].orderNumber : "One label per page"} ·
+              4 × 4 inch thermal
             </p>
           </div>
           <button
@@ -287,8 +346,11 @@ export default function OrderLabelModal({ orders, printDate, onClose }) {
           </button>
         </div>
 
-        <div className="label-preview flex max-h-[60vh] flex-col items-center gap-5 overflow-y-auto px-5 py-5">
-          {orders.map((order) => (
+        <div
+          ref={previewRef}
+          className="label-preview flex max-h-[60vh] flex-col items-center gap-5 overflow-y-auto px-5 py-5"
+        >
+          {printable.map((order) => (
             <div
               key={order.id || order.orderNumber}
               className="label-page shrink-0 shadow-[0_6px_24px_rgba(61,74,34,0.18)]"
@@ -299,19 +361,24 @@ export default function OrderLabelModal({ orders, printDate, onClose }) {
         </div>
 
         <div className="label-modal-chrome space-y-3 border-t border-cream-300 px-5 py-4">
-          {unpaidCount > 0 && (
+          {unpaid.length > 0 && (
             <p className="flex items-start gap-2 rounded-md border border-gold-500/50 bg-gold-100 px-3 py-2 text-body-sm text-brown-800">
               <AlertTriangle {...iconProps(16)} className="mt-0.5 shrink-0" />
-              {unpaidCount === 1
-                ? "1 order is not marked as paid, but its label still says PREPAID."
-                : `${unpaidCount} orders are not marked as paid, but their labels still say PREPAID.`}
+              <span>
+                Not paid, so no label:{" "}
+                {unpaid
+                  .map((order) => order.customer?.name || "Unnamed customer")
+                  .join(", ")}
+              </span>
             </p>
           )}
-          <p className="text-xs text-brown-500">
-            To print: choose your thermal printer, paper size 100 × 100 mm,
-            margins “None”, scale 100%. To download, choose “Save as PDF” as the
-            destination.
-          </p>
+          {count > 0 && (
+            <p className="text-xs text-brown-500">
+              In the print window, check that your label printer is the
+              destination, paper is 4 × 4 inch, margins are “None” and scale is
+              100%.
+            </p>
+          )}
           <div className="flex justify-end gap-3">
             <button
               type="button"
@@ -322,11 +389,12 @@ export default function OrderLabelModal({ orders, printDate, onClose }) {
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
-              className="btn btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-[0.7rem]"
+              onClick={handlePrint}
+              disabled={count === 0}
+              className="btn btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-[0.7rem] disabled:opacity-50"
             >
               <Printer {...iconProps(16)} />
-              {count === 1 ? "Print / Save PDF" : `Print / Save PDF (${count})`}
+              {count > 1 ? `Print Labels (${count})` : "Print Label"}
             </button>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { saveAs } from "file-saver";
 import { downloadAdminOrdersExport, fetchAdminOrders } from "../api/adminOrders";
 import { normalizeListResponse } from "../store/slices/crudHelpers";
+import { getOrderNumber } from "./order";
 
 const BRAND_FILL = "FF3D6B4F";
 const BAND_FILL = "FFF7F3EA";
@@ -111,7 +112,7 @@ function toExcelRow(order) {
     order.cgstAmount != null;
 
   return {
-    orderNumber: order.orderNumber || "",
+    orderNumber: getOrderNumber(order),
     orderDate: formatDate(order.orderDate || order.createdAt),
     status: order.status || "",
     paymentStatus: order.paymentStatus || "",

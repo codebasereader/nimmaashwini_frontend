@@ -1049,10 +1049,10 @@
   margin-bottom: 1.5rem;
 }
 
-/* ─── Shipping label print (10cm x 10cm thermal) ──────────────────────────── */
+/* ─── Shipping label print (4in x 4in thermal) ──────────────────────────── */
 
 @page {
-  size: 100mm 100mm;
+  size: 4in 4in;
   margin: 0;
 }
 
@@ -1086,7 +1086,13 @@
     box-shadow: none !important;
   }
 
-  .label-preview > div {
+  /* Centre the 100mm label on the 101.6mm (4in) sheet. */
+  .label-page {
+    display: flex !important;
+    width: 4in;
+    height: 3.99in;
+    align-items: center;
+    justify-content: center;
     box-shadow: none !important;
   }
 
