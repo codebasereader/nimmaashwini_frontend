@@ -5,7 +5,6 @@ import { iconProps } from "../../../lib/icons";
 import { isCancelledOrder, isPaidOrder } from "../../../lib/order";
 
 const MAX_ITEM_LINES = 3;
-const SENDER_CUSTOMER_ID = "1825201953";
 
 function formatLabelDate(date) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -226,14 +225,9 @@ function OrderLabel({ order, printDate }) {
         className="relative mx-[3mm] mb-[1.5mm] shrink-0 rounded-md border-[0.3mm] border-dashed border-black px-[2mm] py-[0.8mm] leading-snug font-semibold"
         style={{ fontSize: "6.2pt" }}
       >
-        <div className="flex items-center justify-between gap-[1mm]">
-          <p className="font-bold text-inherit uppercase">
-            From: Ashwini Natural Products
-          </p>
-          <p className="shrink-0 rounded-sm bg-black px-[1.4mm] font-bold text-white">
-            ID: {SENDER_CUSTOMER_ID}
-          </p>
-        </div>
+        <p className="font-bold text-inherit uppercase">
+          From: Ashwini Natural Products
+        </p>
         <p className="text-inherit">
           #47, 2nd Cross, Nanda Deepa Layout, RR Nagar, Bangalore - 560098
         </p>
