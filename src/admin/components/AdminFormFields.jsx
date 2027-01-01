@@ -33,7 +33,7 @@ export function AdminTextarea({ className = "", rows = 4, ...props }) {
 export function AdminSelect({ className = "", children, ...props }) {
   return (
     <select
-      className={`focus-ring w-full rounded-md border border-cream-300 bg-white px-3.5 py-2.5 text-body-sm text-brown-900 transition-colors focus:border-olive-500 ${className}`}
+      className={`admin-select focus-ring ${className}`}
       {...props}
     >
       {children}

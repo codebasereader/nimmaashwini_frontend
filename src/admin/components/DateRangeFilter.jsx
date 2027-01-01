@@ -1,4 +1,4 @@
-import { CalendarRange } from "lucide-react";
+import { CalendarRange, Check } from "lucide-react";
 import { iconProps } from "../../lib/icons";
 
 /**
@@ -22,7 +22,7 @@ export default function DateRangeFilter({
       <div className="flex max-w-full flex-wrap items-center gap-2 rounded-md border border-cream-300 bg-white px-2.5 py-1.5">
         <CalendarRange
           {...iconProps(16)}
-          className="shrink-0 text-brown-400"
+          className="shrink-0 text-emerald-700"
         />
         <input
           type="date"
@@ -46,8 +46,9 @@ export default function DateRangeFilter({
           type="button"
           onClick={onApply}
           disabled={applying || invalid || !fromDate || !toDate}
-          className="btn btn-secondary px-3 py-2 text-[0.62rem]"
+          className="row-btn row-btn-green row-btn-lg focus-ring"
         >
+          <Check {...iconProps(16)} className="shrink-0" />
           {applying ? "Loading..." : "Apply"}
         </button>
       )}
