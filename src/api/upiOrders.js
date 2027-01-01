@@ -13,11 +13,28 @@ export function fetchUpiOrder(id, { signal } = {}) {
   return upiRequest(`/upi-orders/${encodeURIComponent(id)}`, { signal });
 }
 
-/** @param {{ method: "upload" | "whatsapp", screenshot?: string, utr?: string }} payload */
-export function submitUpiProof(id, payload) {
+/** Tells the team the customer is sending the screenshot on WhatsApp. */
+export function markUpiProofSent(id) {
   return upiRequest(`/upi-orders/${encodeURIComponent(id)}/proof`, {
     method: "POST",
-    body: payload,
+    body: { method: "whatsapp" },
+  });
+}
+
+/** UPI ID, account name and scanner picture shown to customers. */
+export function fetchPaymentSettings({ signal } = {}) {
+  return upiRequest("/payment-settings", { signal });
+}
+
+export function fetchAdminPaymentSettings(token) {
+  return upiRequest("/admin/payment-settings", { token });
+}
+
+export function savePaymentSettings(settings, token) {
+  return upiRequest("/admin/payment-settings", {
+    method: "PUT",
+    body: settings,
+    token,
   });
 }
 

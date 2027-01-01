@@ -92,7 +92,13 @@ src/
 
 - `npm run dev` replaces PhonePe with a pay-by-UPI flow: `/checkout` → `/upi-payment/:orderId` → admin confirms in `/admin/upi-payments`. `UPI_ENABLED` in `lib/upiPayment.js` is always false in a production build.
 - Its endpoints are served by `dev/upiDemoServer.js` (a Vite dev plugin that saves to the git-ignored `.upi-demo/`), because the real backend doesn't have them yet. The contract is `docs/UPI_PAYMENT_BACKEND.md`.
-- UPI ID, name and number come from `.env.development`. To test the PhonePe checkout locally, set `VITE_UPI_PAYMENTS=false`; that creates real orders on the live API.
+- UPI ID, scanner picture, invoice bank details and signature are edited in `/admin/payment-settings` and saved in `.upi-demo/settings.json`. Customers send the screenshot on WhatsApp; the site has no upload. To test the PhonePe checkout locally, set `VITE_UPI_PAYMENTS=false`; that creates real orders on the live API.
+
+### Invoices
+
+- `src/lib/invoice/` builds the tax invoice PDF (`buildInvoicePdf.js` also runs in Node, for the backend). Load `downloadInvoice.js` only with `import()`; the fonts are large. Paid orders only. Its buttons are behind `UPI_ENABLED` until the backend has the settings endpoint. Spec: `docs/INVOICE_AND_WHATSAPP_BACKEND.md`.
+- `docs/BACKEND_TODO.md` lists all pending backend work.
+- Shipping labels are black and white on purpose (the client's printer has no colour).
 
 ## Testing mode flag
 

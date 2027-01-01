@@ -11,14 +11,16 @@
 
 `orderNumber` is also the invoice number. It is currently assigned by `POST /api/orders`, before the customer pays, so unpaid orders leave gaps in the paid invoice series.
 
-Seen on the live Orders page on 1 Jan 2027, around 12:30 pm:
+Checked on the live Orders page on 1 Jan 2027: 49 orders, of which 27 were `COMPLETED` and 22 `FAILED`. Paid orders run from `JAN-27-150001` to `JAN-27-150048`, with **21 numbers missing in between**, all used by unpaid orders.
 
-| Number | Payment |
-|---|---|
-| `JAN-27-150001` to `150005` | COMPLETED |
-| `JAN-27-150006` | **FAILED** |
-| `JAN-27-150007` to `150009` | COMPLETED |
-| `JAN-27-150010`, `150011` | **initiated** |
+Example of what must happen instead:
+
+| Order | Payment | Today | Required |
+|---|---|---|---|
+| A | COMPLETED | 0030 | 0030 |
+| B | FAILED | 0031 | none |
+| C | FAILED | 0032 | none |
+| D | COMPLETED | **0033** | **0031** |
 
 This is only a snapshot. The migration in §5 must read the current data and not use this list.
 
@@ -26,14 +28,12 @@ This is only a snapshot. The migration in §5 must read the current data and not
 
 1. An order gets an `orderNumber` **only when `paymentStatus` becomes `COMPLETED`**.
 2. `initiated`, `PENDING`, `FAILED`, `EXPIRED` and unpaid cancelled orders have **no** `orderNumber`.
-3. Numbers already used by unpaid orders go to **future paid orders**, lowest first. After that, the series continues as normal.
+3. Future paid orders continue from the **highest paid number**, with no gaps from then on. The old gaps stay as they are. (To fill the old gaps as well, see the switch in §5.)
 4. **Never change the number of an order that is already paid.** Those customers have received it on WhatsApp.
 5. Once assigned, a number is permanent, even if the paid order is later cancelled or refunded.
 6. Manual orders (`POST /api/admin/orders`) are created as `COMPLETED`, so they still get a number at creation, from the same series.
 
-Using the snapshot above, the next paid orders would get `150006`, `150010`, `150011`, `150012`, and so on.
-
-> A reused number can have a later invoice date than the number after it. For example, `150006` may be dated after `150009`. Please do not "fix" this by renumbering.
+Using the snapshot above, the next paid orders would get `150049`, `150050`, `150051`, and so on, however many payments fail in between.
 
 ## 3. Schema and indexes
 
@@ -143,6 +143,9 @@ Back up `orders` and `invoiceSettings` first. Then, in this order:
 
 ```js
 const FIRST_LIVE_SEQUENCE = 150001; // earlier test numbers are not reused
+// false: continue after the last paid number (default).
+// true:  give the old unpaid numbers to the next paid orders first, lowest first.
+const REUSE_OLD_GAPS = false;
 const seqOf = (n) => Number(/^[A-Z]{3}-\d{2}-(\d{1,9})$/.exec(n || "")?.[1]);
 
 // A. Paid orders: store the sequence only. orderNumber is NOT changed.
@@ -168,11 +171,14 @@ for await (const o of Order.find({ paymentStatus: { $ne: "COMPLETED" }, orderNum
 // C. Order paid during step B, before its number was removed: store its sequence too.
 //    Run step A again here.
 
-// D. Move the counter back to the lowest released number. The allocator skips the taken ones.
-if (released.length) {
-  await InvoiceSettings.updateOne({ _id: "default" }, { $min: { nextSequence: Math.min(...released) } });
-}
+// D. Set the counter. The allocator skips any number that is already taken.
+const last = await Order.findOne({ orderSequence: { $type: "number" } }).sort({ orderSequence: -1 });
+const afterLastPaid = last ? last.orderSequence + 1 : FIRST_LIVE_SEQUENCE;
+const next = REUSE_OLD_GAPS ? Math.min(afterLastPaid, ...released) : afterLastPaid;
+await InvoiceSettings.updateOne({ _id: "default" }, { $min: { nextSequence: next } });
 ```
+
+With `REUSE_OLD_GAPS = true`, a reused number has a later invoice date than the number after it (`150006` dated after `150048`). Use it only if the client and their accountant ask for it. Never renumber paid orders to tidy this up.
 
 - Steps A to C must finish before D. Otherwise the allocator cannot see which numbers are taken.
 - Keep a log of each released number with its order id.
@@ -188,7 +194,8 @@ if (released.length) {
 - [ ] Two or more unpaid orders can exist together, with no duplicate-key error.
 - [ ] A manual order gets the next number from the same series.
 - [ ] After the migration, every already-paid order has **exactly** the number it had before.
-- [ ] After the migration, the next paid orders use the released numbers, lowest first, then continue.
+- [ ] After the migration, the next paid order gets the highest paid number + 1.
+- [ ] Pay one order, let two fail, pay another: the two paid orders have consecutive numbers.
 - [ ] The WhatsApp message, the success page, the admin page and GSTR-1 all show the same number.
 
 ## 7. Frontend status

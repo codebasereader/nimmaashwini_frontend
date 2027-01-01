@@ -12,7 +12,18 @@ import path from "node:path";
 const BASE = "/demo-api";
 const MAX_BODY_BYTES = 6 * 1024 * 1024;
 const REFERENCE_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
-const SCREENSHOT_PATTERN = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const IMAGE_PATTERN = /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/=]+$/;
+const UPI_ID_PATTERN = /^[\w.-]{2,}@[a-z][a-z0-9]+$/i;
+const DEFAULT_SETTINGS = {
+  // "@example" is not a real UPI handle, so nobody can pay it.
+  upiId: "demo-only@example",
+  upiName: "Nimma Ashwini",
+  qrImage: "",
+  invoice: {
+    signatureImage: "",
+    bank: { name: "", accountNumber: "", ifsc: "", branch: "" },
+  },
+};
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -32,7 +43,7 @@ function readBody(req) {
     req.on("error", reject);
     req.on("end", () => {
       if (size > MAX_BODY_BYTES) {
-        reject(new HttpError(413, "The screenshot is too large."));
+        reject(new HttpError(413, "The picture is too large."));
         return;
       }
       try {
@@ -47,7 +58,7 @@ function readBody(req) {
 
 function createStore(directory) {
   const file = path.join(directory, "orders.json");
-  const screenshotFile = (id) => path.join(directory, `${id}.txt`);
+  const settingsFile = path.join(directory, "settings.json");
 
   return {
     read() {
@@ -58,13 +69,13 @@ function createStore(directory) {
       fs.mkdirSync(directory, { recursive: true });
       fs.writeFileSync(file, JSON.stringify(data, null, 2));
     },
-    saveScreenshot(id, dataUrl) {
-      fs.mkdirSync(directory, { recursive: true });
-      fs.writeFileSync(screenshotFile(id), dataUrl);
+    readSettings() {
+      if (!fs.existsSync(settingsFile)) return DEFAULT_SETTINGS;
+      return JSON.parse(fs.readFileSync(settingsFile, "utf8"));
     },
-    readScreenshot(id) {
-      const target = screenshotFile(id);
-      return fs.existsSync(target) ? fs.readFileSync(target, "utf8") : null;
+    writeSettings(settings) {
+      fs.mkdirSync(directory, { recursive: true });
+      fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2));
     },
   };
 }
@@ -78,7 +89,7 @@ function maskText(value) {
   return value ? `${String(value).slice(0, 4)}****` : "";
 }
 
-/** What the customer's page may see: no full phone number, address or screenshot. */
+/** What the customer's page may see: no full phone number or address. */
 function toPublicOrder(order) {
   return {
     ...order,
@@ -158,11 +169,6 @@ function createHandlers(store) {
     return order;
   };
 
-  const withScreenshot = (order) => ({
-    ...order,
-    screenshot: store.readScreenshot(order.id),
-  });
-
   return {
     create(body) {
       if (!body.customer?.name || !body.items?.length) {
@@ -184,7 +190,6 @@ function createHandlers(store) {
         paymentStatus: "initiated",
         paymentMethod: "upi_manual",
         proofMethod: null,
-        utr: "",
         rejectionReason: "",
         subtotal: totalAmount,
         totalAmount,
@@ -198,35 +203,64 @@ function createHandlers(store) {
 
     get: (id) => toPublicOrder(find(id)),
 
-    submitProof(id, body) {
-      const viaUpload = body.method === "upload";
-      if (!viaUpload && body.method !== "whatsapp") {
-        throw new HttpError(400, "Choose how to send the screenshot.");
-      }
-      if (viaUpload && !SCREENSHOT_PATTERN.test(body.screenshot || "")) {
-        throw new HttpError(400, "Upload a JPG, PNG or WebP screenshot.");
-      }
-      if (body.utr && !/^\d{12}$/.test(body.utr)) {
-        throw new HttpError(400, "The UPI transaction ID must have 12 digits.");
-      }
+    /** The customer opened WhatsApp to send the payment screenshot there. */
+    markProofSent(id) {
       const order = update(id, (current) => {
         if (current.status === "confirmed") {
           throw new HttpError(409, "This payment is already confirmed.");
         }
-        // Opening WhatsApp after uploading must not hide the uploaded picture.
-        if (viaUpload || !current.proofMethod) current.proofMethod = body.method;
-        if (body.utr) current.utr = body.utr;
+        current.proofMethod = "whatsapp";
         current.status = "under_review";
         current.rejectionReason = "";
         current.proofSubmittedAt = new Date().toISOString();
-        if (viaUpload) store.saveScreenshot(id, body.screenshot);
       });
       return toPublicOrder(order);
     },
 
     list: () => ({ items: store.read().orders }),
 
-    detail: (id) => withScreenshot(find(id)),
+    detail: find,
+
+    publicSettings() {
+      const { upiId, upiName, qrImage } = store.readSettings();
+      return { upiId, upiName, qrImage };
+    },
+
+    settings: () => store.readSettings(),
+
+    saveSettings(body) {
+      const text = (value) => String(value || "").trim();
+      const image = (value) => {
+        if (value && !IMAGE_PATTERN.test(value)) {
+          throw new HttpError(400, "Upload a JPG or PNG picture.");
+        }
+        return value || "";
+      };
+      const upiId = text(body.upiId);
+      if (!UPI_ID_PATTERN.test(upiId)) {
+        throw new HttpError(400, "Enter a valid UPI ID, like name@bank.");
+      }
+      if (!text(body.upiName)) {
+        throw new HttpError(400, "Enter the name shown in the UPI app.");
+      }
+      const bank = body.invoice?.bank || {};
+      const settings = {
+        upiId,
+        upiName: text(body.upiName),
+        qrImage: image(body.qrImage),
+        invoice: {
+          signatureImage: image(body.invoice?.signatureImage),
+          bank: {
+            name: text(bank.name),
+            accountNumber: text(bank.accountNumber),
+            ifsc: text(bank.ifsc).toUpperCase(),
+            branch: text(bank.branch),
+          },
+        },
+      };
+      store.writeSettings(settings);
+      return settings;
+    },
 
     confirm(id) {
       const order = update(id, (current, data) => {
@@ -242,9 +276,10 @@ function createHandlers(store) {
         current.whatsappConfirmation = {
           status: "DEMO",
           message: buildWhatsAppMessage(current),
+          attachment: `Invoice_${current.orderNumber}.pdf`,
         };
       });
-      return withScreenshot(order);
+      return order;
     },
 
     reject(id, body) {
@@ -257,13 +292,20 @@ function createHandlers(store) {
         current.status = "rejected";
         current.rejectionReason = reason;
       });
-      return withScreenshot(order);
+      return order;
     },
   };
 }
 
 function route(handlers, method, pathname, body) {
   const admin = pathname.startsWith("/admin/");
+  if (pathname === "/payment-settings" && method === "GET") {
+    return handlers.publicSettings();
+  }
+  if (pathname === "/admin/payment-settings") {
+    if (method === "GET") return handlers.settings();
+    if (method === "PUT") return handlers.saveSettings(body);
+  }
   const [, id, action] =
     pathname.match(/^(?:\/admin)?\/upi-orders(?:\/([\w-]+))?(?:\/(\w+))?$/) ||
     [];
@@ -275,7 +317,7 @@ function route(handlers, method, pathname, body) {
     case "GET public one":
       return handlers.get(id);
     case "POST public one proof":
-      return handlers.submitProof(id, body);
+      return handlers.markProofSent(id);
     case "GET admin all":
       return handlers.list();
     case "GET admin one":
@@ -303,7 +345,7 @@ export default function upiDemoServer() {
         let payload;
         try {
           const { pathname } = new URL(req.url, "http://localhost");
-          const body = req.method === "POST" ? await readBody(req) : {};
+          const body = ["POST", "PUT"].includes(req.method) ? await readBody(req) : {};
           if (pathname.startsWith("/admin/") && !req.headers.authorization) {
             throw new HttpError(401, "Please log in.");
           }

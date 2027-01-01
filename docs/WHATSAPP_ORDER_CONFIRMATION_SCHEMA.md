@@ -5,6 +5,8 @@
 **Provider:** MSG91 WhatsApp (Meta Cloud API underneath)
 **Related:** [PAYMENT_CONFIRMATION_SCHEMA.md](./PAYMENT_CONFIRMATION_SCHEMA.md), [BACKEND_ORDER_CONCURRENCY_AND_SCALING.md](./BACKEND_ORDER_CONCURRENCY_AND_SCALING.md) (§5.5 exactly-once notifications)
 
+> **Invoice attachment added (1 Jan 2027):** the message must now carry the invoice PDF, which needs a **new approved template**. See [INVOICE_AND_WHATSAPP_BACKEND.md](./INVOICE_AND_WHATSAPP_BACKEND.md). Everything else below still applies.
+
 ---
 
 ## 1. Rules

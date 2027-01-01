@@ -3,6 +3,8 @@ import { StatusPill } from "../../components/AdminDataTable";
 import { AdminSelect } from "../../components/AdminFormFields";
 import { TAX_TYPE_IGST } from "../../../lib/gst";
 import { getOrderNumber } from "../../../lib/order";
+import { UPI_ENABLED } from "../../../lib/upiPayment";
+import InvoiceButton from "../../components/InvoiceButton";
 import { formatINR } from "./orderMath";
 import WhatsAppConfirmationSection from "./WhatsAppConfirmationSection";
 
@@ -179,6 +181,10 @@ export default function OrderDetailDrawer({
               )}
             />
           </div>
+
+          {UPI_ENABLED && getOrderNumber(order) ? (
+            <InvoiceButton orders={[order]} />
+          ) : null}
 
           {!readOnly && (
             <Section title="Order Status">

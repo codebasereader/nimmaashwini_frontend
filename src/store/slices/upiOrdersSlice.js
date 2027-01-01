@@ -46,11 +46,9 @@ const startMutation = (state) => {
 };
 const finishMutation = (state, action) => {
   state.mutationStatus = "succeeded";
-  // The list never holds screenshots; they are large and only the drawer needs one.
-  const row = { ...action.payload };
-  delete row.screenshot;
+  const row = action.payload;
   state.items = state.items.map((item) => (item.id === row.id ? row : item));
-  if (state.selected?.id === row.id) state.selected = action.payload;
+  if (state.selected?.id === row.id) state.selected = row;
 };
 const failMutation = (state, action) => {
   state.mutationStatus = "failed";

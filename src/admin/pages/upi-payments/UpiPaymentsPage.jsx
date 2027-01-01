@@ -23,8 +23,8 @@ const TABS = [
   { id: "under_review", label: "To Verify", empty: "No payments to verify." },
   {
     id: "awaiting_payment",
-    label: "No Screenshot Yet",
-    empty: "No orders waiting for a screenshot.",
+    label: "Not Sent Yet",
+    empty: "No orders waiting for a WhatsApp screenshot.",
   },
   { id: "confirmed", label: "Confirmed", empty: "No confirmed payments yet." },
   { id: "rejected", label: "Rejected", empty: "No rejected payments." },
@@ -77,8 +77,6 @@ function matchesSearch(row, fieldId, query) {
   return fields.some((field) => field.matches(row, query));
 }
 
-const PROOF_LABELS = { upload: "Uploaded", whatsapp: "On WhatsApp" };
-
 const columns = [
   {
     key: "reference",
@@ -99,11 +97,6 @@ const columns = [
     label: "Amount",
     align: "right",
     render: (row) => formatINR(row.totalAmount),
-  },
-  {
-    key: "proof",
-    label: "Screenshot",
-    render: (row) => PROOF_LABELS[row.proofMethod] || "—",
   },
   {
     key: "status",
@@ -232,10 +225,14 @@ export default function UpiPaymentsPage() {
           />
           <AdminInput
             value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
+            onChange={(event) => {
+              setSearchInput(event.target.value);
+              // The reference from WhatsApp can be under any status.
+              setTab("all");
+            }}
             placeholder={
               searchField === "all"
-                ? "Search phone, order number, name…"
+                ? "Payment reference, phone, order number…"
                 : `Search by ${SEARCH_FIELDS.find((field) => field.id === searchField).label.toLowerCase()}`
             }
             className="pl-9"
@@ -293,7 +290,7 @@ export default function UpiPaymentsPage() {
         open={asking}
         tone="primary"
         title={`Is ${formatINR(selected?.totalAmount)} in your bank account?`}
-        message="Screenshots can be faked, so check your bank or UPI app first. Confirming gives the order its number and sends the customer a WhatsApp message. It can't be undone."
+        message="Screenshots can be faked, so check your bank or UPI app first. Confirming gives the order its number and sends the customer a WhatsApp message with the invoice. It can't be undone."
         confirmLabel="Yes, Confirm"
         loadingLabel="Confirming…"
         onConfirm={handleConfirm}

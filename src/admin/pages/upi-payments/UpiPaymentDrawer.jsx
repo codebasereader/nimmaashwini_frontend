@@ -1,10 +1,13 @@
+import { FileText } from "lucide-react";
 import { useState } from "react";
 import { formatINR } from "../orders/orderMath";
+import { iconProps } from "../../../lib/icons";
 import { formatOrderDate } from "../../../lib/paymentOrder";
 import { UPI_STATUS_LABELS } from "../../../lib/upiPayment";
 import { getWhatsAppBadge } from "../../../lib/whatsappConfirmation";
 import AdminDrawer from "../../components/AdminDrawer";
 import { AdminField, AdminTextarea } from "../../components/AdminFormFields";
+import InvoiceButton from "../../components/InvoiceButton";
 import UpiStatusPill from "./UpiStatusPill";
 
 const ERROR_BOX =
@@ -38,12 +41,18 @@ function WhatsAppSection({ confirmation }) {
     <Section title="WhatsApp confirmation">
       <p className="text-body-sm font-semibold text-brown-800">
         {demo
-          ? "Demo, not sent. In the live version, this message goes to the customer automatically."
+          ? "Demo, not sent. In the live version, this message and the invoice go to the customer automatically."
           : getWhatsAppBadge(confirmation.status).label}
       </p>
       {confirmation.message ? (
         <p className="rounded-lg bg-olive-100 px-4 py-3 text-body-sm whitespace-pre-line text-brown-900">
           {confirmation.message}
+        </p>
+      ) : null}
+      {confirmation.attachment ? (
+        <p className="flex items-center gap-2 text-body-sm text-brown-700">
+          <FileText {...iconProps(16)} className="text-olive-700" />
+          Attached: {confirmation.attachment}
         </p>
       ) : null}
     </Section>
@@ -154,9 +163,12 @@ export default function UpiPaymentDrawer({
               label="Order number"
               value={order.orderNumber || "Given after you confirm"}
             />
-            <Detail label="UPI transaction ID" value={order.utr} />
             <Detail label="Ordered" value={formatOrderDate(order.createdAt)} />
           </div>
+
+          {order.status === "confirmed" ? (
+            <InvoiceButton orders={[order]} />
+          ) : null}
 
           {order.status === "rejected" ? (
             <Detail
@@ -169,21 +181,19 @@ export default function UpiPaymentDrawer({
             <WhatsAppSection confirmation={order.whatsappConfirmation} />
           ) : null}
 
-          <Section title="Payment screenshot">
-            {order.screenshot ? (
-              <img
-                src={order.screenshot}
-                alt={`Payment screenshot from ${customer.name || "customer"}`}
-                className="mx-auto max-w-full rounded-md border border-cream-300"
-              />
-            ) : (
-              <p className="text-body-sm text-brown-600">
+          {order.status === "confirmed" ? null : (
+            <Section title="Payment screenshot">
+              <p className="text-body-sm text-brown-700">
                 {order.proofMethod === "whatsapp"
-                  ? `The customer chose to send it on WhatsApp. Look for payment reference ${order.reference} there.`
-                  : "The customer has not sent a screenshot yet."}
+                  ? "The customer opened WhatsApp to send it. In WhatsApp, search for "
+                  : "The customer hasn't opened WhatsApp from the payment page yet. To check, search WhatsApp for "}
+                <span className="font-semibold text-brown-900">
+                  {order.reference}
+                </span>
+                .
               </p>
-            )}
-          </Section>
+            </Section>
+          )}
 
           <Section title="Customer">
             <div className="grid grid-cols-2 gap-4">

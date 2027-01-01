@@ -127,6 +127,15 @@ const ADMIN_NAV_SECTIONS = [
             label: "Invoice Number",
             to: "/admin/invoice-number",
           },
+          ...(UPI_ENABLED
+            ? [
+                {
+                  id: "payment-settings",
+                  label: "Payment & Invoice",
+                  to: "/admin/payment-settings",
+                },
+              ]
+            : []),
         ],
       },
       {

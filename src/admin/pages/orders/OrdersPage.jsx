@@ -11,12 +11,14 @@ import {
 } from "../../../store/slices/adminOrdersSlice";
 import { iconProps } from "../../../lib/icons";
 import { getOrderNumber } from "../../../lib/order";
+import { UPI_ENABLED } from "../../../lib/upiPayment";
 import { exportAdminOrders } from "../../../lib/orderExport";
 import AdminDataTable, { StatusPill } from "../../components/AdminDataTable";
 import AdminPagination from "../../components/AdminPagination";
 import { AdminInput, AdminSelect } from "../../components/AdminFormFields";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import DateRangeFilter from "../../components/DateRangeFilter";
+import InvoiceButton from "../../components/InvoiceButton";
 import OrderDetailDrawer from "./OrderDetailDrawer";
 import OrderFormDrawer from "./OrderFormDrawer";
 import OrderLabelModal from "./OrderLabelModal";
@@ -391,7 +393,7 @@ export default function OrdersPage() {
       label: "Actions",
       align: "right",
       render: (row) => (
-        <div className="flex justify-end gap-2">
+        <div className="flex items-center justify-end gap-1 whitespace-nowrap">
           <button
             type="button"
             onClick={(event) => {
@@ -421,9 +423,13 @@ export default function OrdersPage() {
             }}
             className="focus-ring inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-terracotta-600 uppercase hover:bg-cream-200"
           >
-            <Printer {...iconProps(13)} />
+            <Printer {...iconProps(13)} className="shrink-0" />
             Label
           </button>
+          {/* Invoice details come from the demo server until the backend has them. */}
+          {UPI_ENABLED && getOrderNumber(row) ? (
+            <InvoiceButton orders={[row]} compact />
+          ) : null}
         </div>
       ),
     },
@@ -457,6 +463,9 @@ export default function OrdersPage() {
                 <Printer {...iconProps(16)} />
                 Print Labels ({selectedCount})
               </button>
+              {UPI_ENABLED ? (
+                <InvoiceButton orders={Object.values(selectedOrders)} />
+              ) : null}
             </>
           )}
           <button

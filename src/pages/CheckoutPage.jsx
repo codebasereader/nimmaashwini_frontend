@@ -164,7 +164,11 @@ export default function CheckoutPage() {
 
       if (UPI_ENABLED) {
         const order = await createUpiOrder(payload);
-        navigate(`/upi-payment/${order.id}`);
+        // The payment page only gets masked details back, so pass the full ones
+        // along for the customer's own WhatsApp message.
+        navigate(`/upi-payment/${order.id}`, {
+          state: { customer: payload.customer },
+        });
         return;
       }
 

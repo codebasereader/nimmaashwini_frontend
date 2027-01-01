@@ -49,8 +49,8 @@ function fitText(points) {
 
 /**
  * Shipping label for a 4in x 4in thermal sheet. Sizes are in mm/pt so the
- * printed output matches the sheet regardless of screen DPI. Brand colours are
- * intentional: labels are printed in colour.
+ * printed output matches the sheet regardless of screen DPI. Black and white
+ * only, with bold text: the client's label printer has no colour.
  */
 function OrderLabel({ order, printDate }) {
   const customer = order?.customer || {};
@@ -75,55 +75,53 @@ function OrderLabel({ order, printDate }) {
     <div
       ref={sheetRef}
       className="label-sheet group/label relative flex flex-col overflow-hidden bg-white font-sans text-black"
-      style={{ width: "100mm", height: "100mm", border: "0.5mm solid #3d4a22" }}
+      style={{ width: "100mm", height: "100mm", border: "0.7mm solid #000" }}
     >
+      <img
+        src="/anp_logo_watermark.webp"
+        alt=""
+        className="pointer-events-none absolute left-1/2 -translate-x-1/2 object-contain"
+        style={{ top: "15.5mm", height: "69mm" }}
+      />
+
       {/* Brand header */}
       <div
-        className="flex shrink-0 items-center gap-[2.5mm] bg-olive-800 px-[3mm] text-white"
-        style={{ height: "14mm" }}
+        className="relative flex shrink-0 items-center gap-[2.5mm] border-b-[0.7mm] border-black bg-white px-[3mm]"
+        style={{ height: "15mm" }}
       >
-        <div
-          className="flex shrink-0 items-center justify-center rounded-full bg-white"
-          style={{ width: "11.5mm", height: "11.5mm" }}
-        >
-          <img
-            src="/anp_logo_sm.webp"
-            alt=""
-            style={{ width: "9.5mm", height: "9.5mm", objectFit: "contain" }}
-          />
-        </div>
+        <img
+          src="/anp_logo_bw.webp"
+          alt=""
+          className="shrink-0 object-contain"
+          style={{ width: "10mm", height: "13mm" }}
+        />
         <div className="min-w-0 flex-1 leading-tight">
-          <p
-            className="font-display font-bold tracking-[0.12em] text-inherit"
-            style={{ fontSize: "13pt" }}
-          >
+          <p className="font-bold tracking-[0.06em] text-black" style={{ fontSize: "13pt" }}>
             NIMMA ASHWINI
           </p>
-          <p className="tracking-[0.1em] text-gold-200" style={{ fontSize: "5.5pt" }}>
+          <p className="font-semibold text-black" style={{ fontSize: "6.5pt" }}>
             nimmaashwini.com
           </p>
         </div>
-        <div className="shrink-0 text-right leading-tight">
-          <p style={{ fontSize: "4.8pt", letterSpacing: "0.14em" }} className="text-gold-200 uppercase">
+        <div className="shrink-0 text-right leading-tight text-black">
+          <p className="font-bold tracking-[0.1em] text-inherit uppercase" style={{ fontSize: "6pt" }}>
             Order
           </p>
-          <p className="font-mono font-bold text-inherit" style={{ fontSize: "8pt" }}>
+          <p className="font-bold text-inherit" style={{ fontSize: "9.5pt" }}>
             {order?.orderNumber || "—"}
           </p>
-          <p className="text-inherit" style={{ fontSize: "5.5pt" }}>
+          <p className="font-semibold text-inherit" style={{ fontSize: "6.5pt" }}>
             {formatLabelDate(printDate)}
           </p>
         </div>
       </div>
 
-      <div className="shrink-0 bg-gold-500" style={{ height: "1.1mm" }} />
-
       {/* Deliver to */}
-      <div className="flex flex-1 gap-[2.5mm] px-[3mm] py-[2mm]" style={{ minHeight: 0 }}>
+      <div className="relative flex flex-1 gap-[2.5mm] px-[3mm] py-[2mm]" style={{ minHeight: 0 }}>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <p
-            className="mb-[1mm] inline-flex shrink-0 self-start items-center gap-[1mm] rounded-sm bg-olive-800 px-[1.6mm] py-[0.4mm] font-bold tracking-[0.18em] text-white uppercase"
-            style={{ fontSize: "5.5pt" }}
+            className="mb-[1mm] inline-flex shrink-0 self-start items-center gap-[1mm] rounded-sm bg-black px-[1.6mm] py-[0.5mm] font-bold tracking-[0.12em] text-white uppercase"
+            style={{ fontSize: "6.5pt" }}
           >
             <MapPin size={7} strokeWidth={2.5} aria-hidden="true" />
             Deliver to
@@ -131,18 +129,18 @@ function OrderLabel({ order, printDate }) {
           <div data-label-address className="min-h-0 overflow-hidden pb-[0.5mm] break-words">
           <p
             className="leading-tight font-bold text-inherit"
-            style={{ fontSize: fitText(12.5) }}
+            style={{ fontSize: fitText(13) }}
           >
             {customer.name || "—"}
           </p>
           <p
-            className="mt-[0.8mm] leading-snug text-inherit"
-            style={{ fontSize: fitText(8) }}
+            className="mt-[0.8mm] leading-snug font-semibold text-inherit"
+            style={{ fontSize: fitText(8.5) }}
           >
             {customer.address}
             {customer.landmark ? `, ${customer.landmark}` : ""}
           </p>
-          <p className="mt-[0.4mm] leading-snug font-semibold text-inherit" style={{ fontSize: fitText(8) }}>
+          <p className="mt-[0.4mm] leading-snug font-bold text-inherit" style={{ fontSize: fitText(8.5) }}>
             {cityLine}
             {customer.country && customer.country !== "India"
               ? `, ${customer.country}`
@@ -151,12 +149,12 @@ function OrderLabel({ order, printDate }) {
           </div>
           <p
             className="mt-[1mm] flex shrink-0 items-baseline gap-[1mm] font-bold text-inherit"
-            style={{ fontSize: "10.5pt" }}
+            style={{ fontSize: "11pt" }}
           >
             <Phone size={11} strokeWidth={2.5} aria-hidden="true" className="self-center" />
             {customer.contactNumber || "—"}
             {customer.alternateNumber && (
-              <span className="font-semibold" style={{ fontSize: "6.5pt" }}>
+              <span className="font-bold" style={{ fontSize: "7pt" }}>
                 / {customer.alternateNumber}
               </span>
             )}
@@ -164,16 +162,16 @@ function OrderLabel({ order, printDate }) {
         </div>
 
         <div
-          className="flex shrink-0 flex-col items-center justify-center self-start rounded-md border-[0.5mm] border-terracotta-600 text-center"
+          className="flex shrink-0 flex-col items-center justify-center self-start rounded-md border-[0.7mm] border-black bg-white text-center"
           style={{ width: "21mm", padding: "1.6mm 1mm" }}
         >
           <p
-            className="font-bold tracking-[0.16em] text-terracotta-600 uppercase"
-            style={{ fontSize: "5pt" }}
+            className="font-bold tracking-[0.16em] text-black uppercase"
+            style={{ fontSize: "6.5pt" }}
           >
             PIN
           </p>
-          <p className="font-mono leading-none font-bold text-inherit" style={{ fontSize: "13pt" }}>
+          <p className="leading-none font-bold text-inherit" style={{ fontSize: "13pt" }}>
             {customer.pincode || "—"}
           </p>
         </div>
@@ -181,12 +179,12 @@ function OrderLabel({ order, printDate }) {
 
       {/* Items */}
       <div
-        className="mx-[3mm] mb-[2mm] shrink-0 rounded-md border border-olive-800"
-        style={{ fontSize: "7.2pt" }}
+        className="relative mx-[3mm] mb-[1.5mm] shrink-0 rounded-md border-[0.4mm] border-black font-semibold"
+        style={{ fontSize: "7.5pt" }}
       >
         <p
-          className="flex items-center justify-between rounded-t-[1.4mm] bg-olive-100 px-[2mm] py-[0.5mm] font-bold tracking-[0.16em] text-olive-900 uppercase"
-          style={{ fontSize: "5.5pt" }}
+          className="flex items-center justify-between border-b-[0.3mm] border-black px-[2mm] py-[0.5mm] font-bold tracking-[0.12em] text-black uppercase"
+          style={{ fontSize: "6.5pt" }}
         >
           <span className="inline-flex items-center gap-[1mm]">
             <Package size={7} strokeWidth={2.5} aria-hidden="true" />
@@ -225,14 +223,14 @@ function OrderLabel({ order, printDate }) {
 
       {/* From */}
       <div
-        className="mx-[3mm] mb-[1.5mm] shrink-0 rounded-md border border-dashed border-olive-800 px-[2mm] py-[0.8mm] leading-snug"
-        style={{ fontSize: "5.8pt" }}
+        className="relative mx-[3mm] mb-[1.5mm] shrink-0 rounded-md border-[0.3mm] border-dashed border-black px-[2mm] py-[0.8mm] leading-snug font-semibold"
+        style={{ fontSize: "6.2pt" }}
       >
         <div className="flex items-center justify-between gap-[1mm]">
-          <p className="font-bold tracking-[0.12em] text-inherit uppercase">
+          <p className="font-bold text-inherit uppercase">
             From: Ashwini Natural Products
           </p>
-          <p className="shrink-0 rounded-sm bg-olive-800 px-[1.4mm] font-bold tracking-[0.06em] text-white">
+          <p className="shrink-0 rounded-sm bg-black px-[1.4mm] font-bold text-white">
             ID: {SENDER_CUSTOMER_ID}
           </p>
         </div>
@@ -246,19 +244,19 @@ function OrderLabel({ order, printDate }) {
 
       {/* Prepaid */}
       <div
-        className="flex shrink-0 items-center justify-between bg-terracotta-600 px-[3mm] text-white"
+        className="relative flex shrink-0 items-center justify-between bg-black px-[3mm] text-white"
         style={{ height: "12.5mm" }}
       >
         <div className="leading-none">
           <p
-            className="font-display font-bold tracking-[0.2em] text-inherit"
+            className="font-bold tracking-[0.14em] text-inherit"
             style={{ fontSize: "17pt" }}
           >
             PREPAID
           </p>
           <p
-            className="mt-[0.8mm] font-semibold tracking-[0.1em] text-inherit uppercase"
-            style={{ fontSize: "5.6pt" }}
+            className="mt-[0.8mm] font-bold tracking-[0.04em] text-inherit uppercase"
+            style={{ fontSize: "6.2pt" }}
           >
             Payment received · Do not collect any cash
           </p>
@@ -267,7 +265,7 @@ function OrderLabel({ order, printDate }) {
           className="rounded-md border-[0.4mm] border-white text-center leading-tight"
           style={{ padding: "1mm 2.2mm" }}
         >
-          <p style={{ fontSize: "4.8pt" }} className="tracking-[0.12em] text-inherit uppercase">
+          <p style={{ fontSize: "5.5pt" }} className="font-bold tracking-[0.1em] text-inherit uppercase">
             Collect
           </p>
           <p className="font-bold text-inherit" style={{ fontSize: "11pt" }}>

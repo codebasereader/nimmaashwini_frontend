@@ -8,41 +8,47 @@ import { formatOrderMoney } from "./paymentOrder";
 export const UPI_ENABLED =
   import.meta.env.DEV && import.meta.env.VITE_UPI_PAYMENTS === "true";
 
-export const UPI_ID = import.meta.env.VITE_UPI_ID || "demo-only@example";
-export const UPI_NAME = import.meta.env.VITE_UPI_NAME || "Nimma Ashwini";
-export const UPI_PHONE = import.meta.env.VITE_UPI_PHONE || "";
-export const UPI_IS_DEMO = UPI_ID.endsWith("@example");
+/** The placeholder ID the demo starts with; "@example" can't receive money. */
+export function isDemoUpiId(upiId) {
+  return String(upiId || "").endsWith("@example");
+}
 
 export const UPI_STATUS_LABELS = {
-  awaiting_payment: "No screenshot",
+  awaiting_payment: "Not sent yet",
   under_review: "To verify",
   confirmed: "Confirmed",
   rejected: "Rejected",
 };
 
-export function buildUpiLink({ amount, reference }) {
+export function buildUpiLink({ upiId, upiName, amount, reference }) {
   // Built by hand: some UPI apps reject "%40" in the ID and "+" for spaces.
   return [
-    `upi://pay?pa=${UPI_ID}`,
-    `pn=${encodeURIComponent(UPI_NAME)}`,
+    `upi://pay?pa=${upiId}`,
+    `pn=${encodeURIComponent(upiName)}`,
     `am=${Number(amount).toFixed(2)}`,
     "cu=INR",
     `tn=${encodeURIComponent(reference)}`,
   ].join("&");
 }
 
-export function buildProofWhatsAppUrl(order) {
+/** @param {object} [details] unmasked customer details, when this browser has them */
+export function buildProofWhatsAppUrl(order, details) {
   const items = (order.items || []).map(
     (item) =>
       `• ${item.name}${item.variantLabel ? ` (${item.variantLabel})` : ""} × ${item.quantity}`,
   );
+  const customer = details || order.customer || {};
   return buildWhatsAppUrl(
     [
       "Hello Nimma Ashwini, I have paid for my order by UPI.",
       "",
-      `Payment reference: ${order.reference}`,
-      `Name: ${order.customer?.name || ""}`,
+      `*Payment reference: ${order.reference}*`,
       `Amount: ${formatOrderMoney(order.totalAmount)}`,
+      `Name: ${customer.name || ""}`,
+      `Phone: ${customer.contactNumber || ""}`,
+      `Address: ${[customer.address, customer.landmark, customer.city, customer.state, customer.pincode].filter(Boolean).join(", ")}`,
+      "",
+      "Items:",
       ...items,
       "",
       "I am attaching my payment screenshot.",
@@ -50,15 +56,15 @@ export function buildProofWhatsAppUrl(order) {
   );
 }
 
-const SCREENSHOT_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
-const MAX_EDGE = 2000;
+const MAX_EDGE = 1600;
 
-export const SCREENSHOT_ACCEPT = SCREENSHOT_TYPES.join(",");
+export const IMAGE_ACCEPT = IMAGE_TYPES.join(",");
 
-/** Checks the picture really opens, and shrinks it so it uploads fast on mobile data. */
-export async function prepareScreenshot(file) {
-  if (!SCREENSHOT_TYPES.includes(file.type)) {
+/** Checks the picture really opens, and returns it as a smaller JPG data URL. */
+export async function prepareImage(file) {
+  if (!IMAGE_TYPES.includes(file.type)) {
     throw new Error("Please choose a JPG, PNG or WebP picture.");
   }
   if (file.size > MAX_SOURCE_BYTES) {
@@ -82,7 +88,7 @@ export async function prepareScreenshot(file) {
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  return canvas.toDataURL("image/jpeg", 0.85);
+  return canvas.toDataURL("image/jpeg", 0.92);
 }
 
 export async function copyText(text) {

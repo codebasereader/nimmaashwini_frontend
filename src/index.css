@@ -166,11 +166,6 @@
     font-weight: 600;
   }
 
-  /* The printed shipping label keeps the brand lettering. */
-  .admin-ui .label-sheet {
-    --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  }
-
   h1,
   h2,
   h3,

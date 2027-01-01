@@ -29,6 +29,7 @@ const OrdersPage = lazy(() => import("./admin/pages/orders/OrdersPage"));
 const CustomersPage = lazy(() => import("./admin/pages/customers/CustomersPage"));
 const ProductsPage = lazy(() => import("./admin/pages/catalog/ProductsPage"));
 const UpiPaymentsPage = lazy(() => import("./admin/pages/upi-payments/UpiPaymentsPage"));
+const PaymentSettingsPage = lazy(() => import("./admin/pages/master-data/PaymentSettingsPage"));
 const UpiPaymentPage = lazy(() => import("./pages/UpiPaymentPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 
@@ -69,6 +70,9 @@ const App = () => {
         <Route path="orders" element={<OrdersPage />} />
         {UPI_ENABLED && (
           <Route path="upi-payments" element={<UpiPaymentsPage />} />
+        )}
+        {UPI_ENABLED && (
+          <Route path="payment-settings" element={<PaymentSettingsPage />} />
         )}
         <Route path="customers" element={<CustomersPage />} />
         <Route path="expenses" element={<ExpensesPage />} />
