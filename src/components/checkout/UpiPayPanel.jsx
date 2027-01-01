@@ -56,7 +56,7 @@ function PaymentDetails({ order, settings }) {
             <img
               src={qrImage}
               alt={`UPI scanner to pay ${upiName}`}
-              className="max-h-96 w-60 object-contain"
+              className="w-72 max-w-full object-contain"
             />
           ) : (
             <QRCodeSVG
@@ -72,7 +72,9 @@ function PaymentDetails({ order, settings }) {
               title={`UPI scanner to pay ${upiName}`}
             />
           )}
-          <p className="mt-2 text-xs text-brown-500">Scan with any UPI app</p>
+          <p className="mt-2 text-xs text-brown-500">
+            Scan with any UPI app
+          </p>
         </div>
 
         <div className="w-full min-w-0 flex-1 space-y-2.5">
@@ -82,6 +84,20 @@ function PaymentDetails({ order, settings }) {
             value={formatOrderMoney(order.totalAmount)}
             copyValue={String(order.totalAmount)}
           />
+          {qrImage ? (
+            <ol className="list-decimal space-y-1 rounded-lg bg-emerald-50 py-3 pr-4 pl-8 text-body-sm text-brown-900">
+              <li>Scan this picture with your UPI app.</li>
+              <li>
+                Type the amount{" "}
+                <strong>{formatOrderMoney(order.totalAmount)}</strong> exactly.
+              </li>
+              <li>Pay, then take a screenshot.</li>
+              <li className="sm:hidden">
+                Paying on this phone? Copy the UPI ID into your UPI app, or save
+                this picture and choose it in the app&apos;s scanner.
+              </li>
+            </ol>
+          ) : null}
           <p className="text-body-sm text-brown-600">
             Check that the app shows the name{" "}
             <span className="font-semibold text-brown-900">{upiName}</span> and
