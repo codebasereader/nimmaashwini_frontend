@@ -38,8 +38,20 @@ export function savePaymentSettings(settings, token) {
   });
 }
 
-export function fetchAdminUpiOrders(token) {
-  return upiRequest("/admin/upi-orders", { token });
+/** All pages, because the screen searches and counts in the browser. */
+export async function fetchAdminUpiOrders(token) {
+  const items = [];
+  let pagination;
+  let page = 1;
+  do {
+    const data = await upiRequest(`/admin/upi-orders?page=${page}&limit=50`, {
+      token,
+    });
+    items.push(...data.items);
+    pagination = data.pagination;
+    page += 1;
+  } while (pagination?.hasNextPage);
+  return { items };
 }
 
 export function fetchAdminUpiOrderById(id, token) {
