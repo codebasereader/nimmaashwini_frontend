@@ -83,7 +83,7 @@ Edited in the admin under **Master Data → Payment & Invoice**. One document:
 ```js
 {
   upiId:   "name@bank",   // required, /^[\w.-]{2,}@[a-z][a-z0-9]+$/i
-  upiName: "…",           // required, the name the UPI app shows
+  upiName: "ASHWINI NATURAL PRODUCTS", // required, exactly as the UPI app shows it
   qrImage: "",            // scanner picture; "" = the site makes a QR from upiId
   invoice: {
     signatureImage: "",

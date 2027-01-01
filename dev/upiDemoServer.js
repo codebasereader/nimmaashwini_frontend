@@ -24,7 +24,7 @@ const UPI_ID_PATTERN = /^[\w.-]{2,}@[a-z][a-z0-9]+$/i;
 const DEFAULT_SETTINGS = {
   // "@example" is not a real UPI handle, so nobody can pay it.
   upiId: "demo-only@example",
-  upiName: "Nimma Ashwini",
+  upiName: "ASHWINI NATURAL PRODUCTS",
   qrImage: "",
   invoice: {
     signatureImage: "",
