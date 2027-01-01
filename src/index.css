@@ -156,6 +156,21 @@
     overscroll-behavior-y: none;
   }
 
+  /* Admin uses the plain sans font for headings and figures. */
+  .admin-ui {
+    --font-display: var(--font-sans);
+    --text-display-sm: 1.5rem;
+  }
+
+  .admin-ui .font-display {
+    font-weight: 600;
+  }
+
+  /* The printed shipping label keeps the brand lettering. */
+  .admin-ui .label-sheet {
+    --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  }
+
   h1,
   h2,
   h3,

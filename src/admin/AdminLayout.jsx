@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
 import Seo from "../components/Seo";
+import useAdminTypography from "../hooks/useAdminTypography";
 import {
   AdminSidebar,
   CONTENT_COLLAPSED_PL,
@@ -10,6 +11,7 @@ import {
 
 export default function AdminLayout() {
   const { collapsed, toggle } = useAdminSidebarCollapsed();
+  useAdminTypography();
 
   return (
     <div className="min-h-screen bg-cream-100">

@@ -7,9 +7,11 @@ import {
   clearAuthError,
   loginUser,
 } from "../store/slices/authSlice";
+import useAdminTypography from "../hooks/useAdminTypography";
 import { iconProps } from "../lib/icons";
 
 export default function LoginPage() {
+  useAdminTypography();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
