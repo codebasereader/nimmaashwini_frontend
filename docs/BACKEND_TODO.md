@@ -23,4 +23,4 @@ Base rules for the WhatsApp message: [WHATSAPP_ORDER_CONFIRMATION_SCHEMA.md](./W
 
 The black and white label, email change, home page marquee and admin design need no backend work.
 
-**Needed from the client:** real UPI ID, account name and scanner; bank details for the invoice; HSN codes; how long to hold stock for an unpaid UPI order (suggested: 24 hours); their accountant's OK on using a cancelled order's invoice number again.
+**Needed from the client:** HSN codes; how long to hold stock for an unpaid UPI order (suggested: 24 hours). The client has approved using a cancelled order's invoice number again.

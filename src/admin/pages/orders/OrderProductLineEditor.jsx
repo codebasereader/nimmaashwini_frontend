@@ -320,16 +320,10 @@ export default function OrderProductLineEditor({
                     />
                   </td>
                   <td className="px-3 py-3">
-                    <AdminInput
-                      type="number"
-                      min="0"
-                      step="any"
-                      value={line.unitPrice}
-                      onChange={(e) =>
-                        updateLine(line.key, { unitPrice: e.target.value })
-                      }
-                      className="w-28 py-2"
-                    />
+                    {/* The backend only accepts the catalog price. */}
+                    <p className="font-medium text-brown-900">
+                      {formatINR(line.unitPrice)}
+                    </p>
                     <p className="mt-1 text-[0.65rem] text-brown-400">
                       incl. 5% GST
                     </p>
