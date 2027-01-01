@@ -1,4 +1,4 @@
-import { Eye, Sprout, Star, TrendingUp, Users } from "lucide-react";
+import { Eye, HandHeart, Sprout, Star, TrendingUp, Users } from "lucide-react";
 import { useProductViewers } from "../../hooks/useProductViewers";
 import { iconProps } from "../../lib/icons";
 import { isMultigrainMaltSlug } from "../../lib/product";
@@ -81,7 +81,9 @@ export default function ProductSocialProof({ slug }) {
             {viewerText[1]}
           </span>
         </div>
-      ) : null}
+      ) : (
+        <ProofRow icon={HandHeart} label="Handcrafted in small batches with care" />
+      )}
     </div>
   );
 }
