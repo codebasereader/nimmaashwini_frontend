@@ -1,8 +1,8 @@
-import { UPI_API_URL } from "../../config.js";
+import { ORDERS_API_URL } from "../lib/demoMode";
 import { apiRequest } from "./client";
 
 function upiRequest(path, options = {}) {
-  return apiRequest(path, { ...options, baseUrl: UPI_API_URL });
+  return apiRequest(path, { ...options, baseUrl: ORDERS_API_URL });
 }
 
 export function createUpiOrder(payload) {

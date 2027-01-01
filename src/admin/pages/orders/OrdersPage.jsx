@@ -12,7 +12,6 @@ import {
 } from "../../../store/slices/adminOrdersSlice";
 import { iconProps } from "../../../lib/icons";
 import { getOrderNumber } from "../../../lib/order";
-import { UPI_ENABLED } from "../../../lib/upiPayment";
 import { exportAdminOrders } from "../../../lib/orderExport";
 import AdminDataTable, { StatusPill } from "../../components/AdminDataTable";
 import AdminPagination from "../../components/AdminPagination";
@@ -430,9 +429,7 @@ export default function OrdersPage() {
                 <Printer {...iconProps(16)} />
                 Print Labels ({selectedCount})
               </button>
-              {UPI_ENABLED ? (
-                <InvoiceButton orders={Object.values(selectedOrders)} />
-              ) : null}
+              <InvoiceButton orders={Object.values(selectedOrders)} />
             </>
           )}
           <RefreshButton

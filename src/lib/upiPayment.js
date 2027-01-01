@@ -2,11 +2,11 @@ import { buildWhatsAppUrl } from "./checkout";
 import { formatOrderMoney } from "./paymentOrder";
 
 /**
- * Pay-by-UPI demo in place of PhonePe. The DEV check means no production build
- * can switch it on, because its backend doesn't exist yet.
+ * Checkout uses UPI instead of PhonePe. Only set VITE_UPI_PAYMENTS for the live
+ * build once the real UPI ID is saved in the admin; without one nobody can pay.
  */
-export const UPI_ENABLED =
-  import.meta.env.DEV && import.meta.env.VITE_UPI_PAYMENTS === "true";
+export const UPI_CHECKOUT_ENABLED =
+  import.meta.env.VITE_UPI_PAYMENTS === "true";
 
 /** The placeholder ID the demo starts with; "@example" can't receive money. */
 export function isDemoUpiId(upiId) {

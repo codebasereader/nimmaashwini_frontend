@@ -17,7 +17,7 @@ import {
   WHATSAPP_DISPLAY,
 } from "../lib/checkout";
 import { buildOrderPayload, validateCheckoutForm } from "../lib/order";
-import { UPI_ENABLED } from "../lib/upiPayment";
+import { UPI_CHECKOUT_ENABLED } from "../lib/upiPayment";
 import {
   defaultTransition,
   fadeUp,
@@ -162,7 +162,7 @@ export default function CheckoutPage() {
     try {
       const payload = buildOrderPayload(items, form, subtotal);
 
-      if (UPI_ENABLED) {
+      if (UPI_CHECKOUT_ENABLED) {
         const order = await createUpiOrder(payload);
         // The payment page only gets masked details back, so pass the full ones
         // along for the customer's own WhatsApp message.
@@ -415,7 +415,7 @@ export default function CheckoutPage() {
                   >
                     {submitting
                       ? "Redirecting to Payment..."
-                      : UPI_ENABLED
+                      : UPI_CHECKOUT_ENABLED
                         ? "Continue to Payment"
                         : `Pay ${subtotalDisplay}`}
                   </motion.button>

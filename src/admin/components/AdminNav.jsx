@@ -18,7 +18,6 @@ import {
 import { logout } from "../../store/slices/authSlice";
 import { loadUpiOrders } from "../../store/slices/upiOrdersSlice";
 import { iconProps } from "../../lib/icons";
-import { UPI_ENABLED } from "../../lib/upiPayment";
 
 const SIDEBAR_KEY = "ashwini_admin_sidebar_collapsed";
 
@@ -48,17 +47,13 @@ const ADMIN_NAV_SECTIONS = [
         to: "/admin/orders",
         icon: ClipboardList,
       },
-      ...(UPI_ENABLED
-        ? [
-            {
-              id: "upi-payments",
-              label: "UPI Payments",
-              color: "text-emerald-700 bg-emerald-100",
-              to: "/admin/upi-payments",
-              icon: IndianRupee,
-            },
-          ]
-        : []),
+      {
+        id: "upi-payments",
+        label: "UPI Payments",
+        color: "text-emerald-700 bg-emerald-100",
+        to: "/admin/upi-payments",
+        icon: IndianRupee,
+      },
       {
         id: "expenses",
         label: "Expenses",
@@ -136,15 +131,11 @@ const ADMIN_NAV_SECTIONS = [
             label: "Invoice Number",
             to: "/admin/invoice-number",
           },
-          ...(UPI_ENABLED
-            ? [
-                {
-                  id: "payment-settings",
-                  label: "Payment & Invoice",
-                  to: "/admin/payment-settings",
-                },
-              ]
-            : []),
+          {
+            id: "payment-settings",
+            label: "Payment & Invoice",
+            to: "/admin/payment-settings",
+          },
         ],
       },
       {
@@ -309,7 +300,7 @@ export function AdminSidebar({ collapsed, onToggle, onNavigate }) {
   };
 
   useEffect(() => {
-    if (UPI_ENABLED) dispatch(loadUpiOrders());
+    dispatch(loadUpiOrders());
   }, [dispatch]);
 
   const handleLogout = () => {

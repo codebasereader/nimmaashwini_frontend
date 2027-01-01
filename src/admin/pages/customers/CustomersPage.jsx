@@ -14,7 +14,6 @@ import {
   runCustomerBackfill,
 } from "../../../store/slices/customersSlice";
 import { iconProps } from "../../../lib/icons";
-import { ORDER_TOOLS_ENABLED } from "../../../lib/demoMode";
 import { getRowId } from "../../lib/entityId";
 import AdminDataTable from "../../components/AdminDataTable";
 import AdminPagination from "../../components/AdminPagination";
@@ -188,19 +187,17 @@ export default function CustomersPage() {
             <Eye {...iconProps(13)} />
             View
           </button>
-          {ORDER_TOOLS_ENABLED ? (
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                askNewNumber(row);
-              }}
-              className="row-btn row-btn-amber focus-ring"
-            >
-              <Phone {...iconProps(13)} />
-              Change Number
-            </button>
-          ) : null}
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              askNewNumber(row);
+            }}
+            className="row-btn row-btn-amber focus-ring"
+          >
+            <Phone {...iconProps(13)} />
+            Change Number
+          </button>
         </div>
       ),
     },
@@ -297,7 +294,7 @@ export default function CustomersPage() {
         loading={detailStatus === "loading"}
         error={detailError}
         onOpenOrder={openOrder}
-        onChangeNumber={ORDER_TOOLS_ENABLED ? askNewNumber : undefined}
+        onChangeNumber={askNewNumber}
       />
 
       <OrderActionDialogs

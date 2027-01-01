@@ -12,7 +12,6 @@ import CartPage from "./pages/CartPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import PaymentResultPage from "./pages/PaymentResultPage";
 import NotFoundPage from "./pages/NotFoundPage";
-import { UPI_ENABLED } from "./lib/upiPayment";
 
 // Admin code is split out so shoppers never download it.
 const AdminLayout = lazy(() => import("./admin/AdminLayout"));
@@ -68,12 +67,8 @@ const App = () => {
         <Route path="categories" element={<CategoriesPage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route path="orders" element={<OrdersPage />} />
-        {UPI_ENABLED && (
-          <Route path="upi-payments" element={<UpiPaymentsPage />} />
-        )}
-        {UPI_ENABLED && (
-          <Route path="payment-settings" element={<PaymentSettingsPage />} />
-        )}
+        <Route path="upi-payments" element={<UpiPaymentsPage />} />
+        <Route path="payment-settings" element={<PaymentSettingsPage />} />
         <Route path="customers" element={<CustomersPage />} />
         <Route path="expenses" element={<ExpensesPage />} />
         <Route path="expense-categories" element={<ExpenseCategoriesPage />} />
@@ -101,16 +96,14 @@ const App = () => {
           </AppLayout>
         }
       />
-      {UPI_ENABLED && (
-        <Route
-          path="/upi-payment/:orderId"
-          element={
-            <AppLayout>
-              <UpiPaymentPage />
-            </AppLayout>
-          }
-        />
-      )}
+      <Route
+        path="/upi-payment/:orderId"
+        element={
+          <AppLayout>
+            <UpiPaymentPage />
+          </AppLayout>
+        }
+      />
       <Route
         path="/payment-success"
         element={

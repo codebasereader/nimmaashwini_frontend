@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { pingProductViewer } from "../api/productViewers";
-import { VIEWER_COUNT_ENABLED } from "../lib/demoMode";
 
 const PING_MS = 30_000;
 const VISITOR_KEY = "ashwini_visitor_id";
@@ -23,7 +22,7 @@ export function useProductViewers(slug) {
   const [result, setResult] = useState(null);
 
   useEffect(() => {
-    const visitorId = VIEWER_COUNT_ENABLED && slug ? getVisitorId() : null;
+    const visitorId = slug ? getVisitorId() : null;
     if (!visitorId) return undefined;
     let active = true;
     const ping = async () => {
