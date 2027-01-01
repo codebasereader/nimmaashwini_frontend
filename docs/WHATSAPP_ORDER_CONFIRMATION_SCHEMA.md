@@ -5,9 +5,9 @@
 **Provider:** MSG91 WhatsApp (Meta Cloud API underneath)
 **Related:** [PAYMENT_CONFIRMATION_SCHEMA.md](./PAYMENT_CONFIRMATION_SCHEMA.md), [BACKEND_ORDER_CONCURRENCY_AND_SCALING.md](./BACKEND_ORDER_CONCURRENCY_AND_SCALING.md) (§5.5 exactly-once notifications)
 
-> **Invoice attachment added (1 Jan 2027):** the message must now carry the invoice PDF, which needs a **new approved template**. See [INVOICE_AND_WHATSAPP_BACKEND.md](./INVOICE_AND_WHATSAPP_BACKEND.md). Everything else below still applies.
+> **New template (1 Jan 2027):** the template in §4 will be **replaced** by a new one with the invoice PDF and the WhatsApp Channel message. Keep §4 running until the new one is approved, then retire it. The new text and the switch-over steps are in [INVOICE_AND_WHATSAPP_BACKEND.md](./INVOICE_AND_WHATSAPP_BACKEND.md) §3.
 >
-> **Also changed (1 Jan 2027):** the new template ends with the WhatsApp Channel message, and manual orders now get the confirmation. See [ORDER_ACTIONS_BACKEND.md](./ORDER_ACTIONS_BACKEND.md) §5 and §6.
+> **Also changed:** manual orders now get the confirmation. See [ORDER_ACTIONS_BACKEND.md](./ORDER_ACTIONS_BACKEND.md) §5 and §6. Everything else below still applies.
 
 ---
 
@@ -57,7 +57,7 @@ Statuses: `QUEUED → SENT | FAILED`. Store `providerMessageId`, `lastError`, `s
 
 ---
 
-## 4. Message (approved text)
+## 4. Message (current template, until the new one is approved)
 
 Template name: **`order_confirmation_with_delivery`** — language `en` (confirm exact name/language with the approved MSG91 template).
 Category: **UTILITY** (it is a transactional confirmation of a purchase; do not add promotional wording).
@@ -146,7 +146,7 @@ Use the MSG91 WhatsApp "send template" (bulk/outbound) API with the template nam
 |-----|---------|
 | `MSG91_AUTH_KEY` | API key (secret; never commit, never log) |
 | `MSG91_WHATSAPP_NUMBER` | Integrated WhatsApp number |
-| `MSG91_TEMPLATE_NAME` | `order_confirmation_with_delivery` |
+| `MSG91_TEMPLATE_NAME` | `order_confirmation_with_delivery` now; `order_confirmation_with_invoice` once approved |
 | `MSG91_TEMPLATE_NAMESPACE` | From MSG91 |
 | `MSG91_TEMPLATE_LANGUAGE` | `en` |
 | `DELIVERY_ESTIMATE_TEXT` | `5–7 working days` |

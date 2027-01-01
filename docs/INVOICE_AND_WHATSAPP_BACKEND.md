@@ -61,17 +61,25 @@ Load fonts and logo once per Lambda container. Kannada names and addresses work;
 
 ## 3. WhatsApp
 
-The approved template `order_confirmation_with_delivery` is text only, and a file cannot be added to it. **Submit a new template now, because Meta's approval takes time.**
+Create a **new, separate template**. Keep the current one, `order_confirmation_with_delivery`, running until the new one is approved, then retire it. Submit the new one now, because Meta's approval takes time.
+
+The new template is the current message **exactly as it is**, with two additions:
+
+1. The **invoice PDF** attached at the top (document header). Every customer gets their own invoice in the same message.
+2. The **WhatsApp Channel message**, near the end, just before the Instagram link.
+
+Do not edit the current template: an edited template goes back for approval, and order messages could stop meanwhile.
 
 | Setting | Value |
 |---|---|
 | Name | `order_confirmation_with_invoice` (suggested) |
 | Category | Utility (see the warning below) |
-| Header | **Document** (upload a sample invoice PDF with made-up customer details) |
+| Language | Same as the current template |
+| Header | **Document**. For the sample, upload `SAMPLE_INVOICE.pdf` (made-up customer) |
 | Body | Text below, with the same variables `{{1}}` to `{{6}}` as today |
 | Button | Same website button |
 
-Body, exactly:
+Body below. Before submitting, compare it with the live template in MSG91. If the live wording differs, keep the live wording and add only the channel message. If the live template already has the Instagram link, do not add it twice.
 
 ```
 Hello {{1}}, your order is confirmed! 🎉
@@ -107,7 +115,19 @@ When sending, add the document to the components. Check the exact field names in
 ```
 
 - Use a signed URL that expires (suggestion: 24 hours, longer than all retries). Create a new one for each attempt. Never make the file public: it has the customer's address and phone.
-- Until the new template is approved, keep sending the current one without the PDF. Use an env switch, `WHATSAPP_ATTACH_INVOICE=true/false`.
+
+### Switching from the old template to the new one
+
+1. Submit the new template. Customers keep getting the old one, without the invoice. Leave `WHATSAPP_ATTACH_INVOICE=false`.
+2. Build the invoice PDF and the document header (§2 and above), and wait for the status **Approved**.
+3. Send the new template to the team's own numbers. Check that the PDF opens, the details are right and the channel link works.
+4. In one change, set `MSG91_TEMPLATE_NAME=order_confirmation_with_invoice` and `WHATSAPP_ATTACH_INVOICE=true`. All new messages and all resends, for website, UPI and manual orders, now use the new template.
+5. Watch it for about a week. If there is a problem, set both values back.
+6. Then **delete the old template** in MSG91/Meta, and remove its name and the switch from the code. Meta may not allow a deleted name to be used again for some time, so do this last.
+
+Do not send the new message again to customers who already got the old one.
+
+If Meta rejects the new template, keep the old one running and tell the client the reason.
 
 ## 4. Order of steps
 
@@ -116,7 +136,7 @@ When sending, add the document to the components. Check the exact field names in
 3. The worker creates and saves the PDF (or reuses `invoiceKey`), then sends the message.
 
 - A PDF or WhatsApp failure must **never** undo or delay the order confirmation.
-- If the PDF cannot be created, retry. After the last attempt, send the old text-only template and record the error so the team can send the invoice by hand.
+- If the PDF cannot be created, retry. The new template cannot be sent without a file. After the last attempt, mark the confirmation `FAILED` with the reason, so that the admin sees it and can press Resend. While the old template still exists, it may be sent instead.
 - One order gets one message, even after a double click, a repeated webhook or a retry.
 - Manual orders now get this message too ([ORDER_ACTIONS_BACKEND.md](./ORDER_ACTIONS_BACKEND.md) §6). International orders still get no automatic message.
 - Nothing is sent for a cancelled order, including resends.
@@ -143,6 +163,9 @@ The admin buttons currently create the PDF in the browser. Once the first endpoi
 - [ ] An order with many items continues on page 2.
 - [ ] Unpaid order: no invoice, `409`.
 - [ ] Confirming twice: one PDF, one message.
+- [ ] The new message has the invoice, the same text as before, and the channel message before the Instagram link.
+- [ ] Before the switch customers get the old template; after it, every message and resend uses the new one.
+- [ ] After the old template is deleted, nothing in the code still uses it.
 - [ ] WhatsApp down: the order is still confirmed, and the message is retried.
 - [ ] The number matches on the invoice, WhatsApp message, admin and GSTR-1.
 - [ ] The PDF opens on a real phone from WhatsApp.
