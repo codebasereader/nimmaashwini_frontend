@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository.
 
 ## Project
 
-**Nimma Ashwini** (nimmaashwini.com) — an e-commerce storefront for traditional natural hair/wellness products (hair oil, herbal shampoo, ragi malt) plus an admin dashboard (catalog, orders, expenses, GST, insights). It is a client-side React SPA; all data comes from a separate backend API (AWS API Gateway). Payments go through PhonePe, but the frontend never talks to PhonePe — it only redirects to the `checkoutPageUrl` the backend returns.
+**Nimma Ashwini** (nimmaashwini.com) — an e-commerce storefront for traditional natural hair/wellness products (hair oil, herbal shampoo, ragi malt) plus an admin dashboard (catalog, orders, expenses, GST, insights). It is a client-side React SPA; all data comes from a separate backend API (AWS API Gateway). Customers pay by UPI and an admin confirms each payment. The older PhonePe checkout is still in the code: the frontend only redirects to the `checkoutPageUrl` the backend returns.
 
 ## Stack
 
@@ -84,13 +84,13 @@ src/
 
 ## Checkout & payments
 
-- Flow: cart → `/checkout` → `POST /orders` → redirect to returned `checkoutPageUrl` → backend redirects to `/payment-success?merchantOrderId=…` or `/payment-failure?merchantOrderId=…`. Both routes render `PaymentResultPage`, which shows the backend's `paymentStatus` (`usePaymentResult` polls while unsettled) and clears the cart only on `COMPLETED`. `lib/paymentOrder.js` extracts the order id from the query string (several param spellings tolerated).
+- PhonePe flow (off while UPI is on): cart → `/checkout` → `POST /orders` → redirect to returned `checkoutPageUrl` → backend redirects to `/payment-success?merchantOrderId=…` or `/payment-failure?merchantOrderId=…`. Both routes render `PaymentResultPage`, which shows the backend's `paymentStatus` (`usePaymentResult` polls while unsettled) and clears the cart only on `COMPLETED`. `lib/paymentOrder.js` extracts the order id from the query string (several param spellings tolerated).
 - International orders (`country !== "India"`) are not paid online; they build a WhatsApp message (`lib/checkout.js`).
 - Pincode autofill: `hooks/usePincodeAutofill.js` + `lib/pincodeLookup.js`.
 
-### UPI payment demo (local only)
+### UPI payments
 
-- `npm run dev` uses a pay-by-UPI flow instead of PhonePe: `/checkout` → `/upi-payment/:orderId` → admin confirms in `/admin/upi-payments`. The live checkout stays on PhonePe until `VITE_UPI_PAYMENTS=true` is set for the build (`UPI_CHECKOUT_ENABLED`), which must wait until the real UPI ID is saved in the admin.
+- Flow, live and in dev: `/checkout` → `/upi-payment/:orderId` → admin confirms in `/admin/upi-payments`. `VITE_UPI_PAYMENTS` turns it on (`UPI_CHECKOUT_ENABLED`); it is set in `.env.production` and `.env.development`. Set it to `false` in `.env.production` and deploy to go back to PhonePe. Never clear the UPI ID in the live admin while it is on; customers couldn't pay.
 - In dev its endpoints come from `dev/upiDemoServer.js` (a Vite dev plugin that saves to the git-ignored `.upi-demo/`). The real backend has them too. The contract is `docs/UPI_PAYMENT_BACKEND.md`.
 - UPI ID, scanner picture, invoice bank details and signature are edited in `/admin/payment-settings` and saved in `.upi-demo/settings.json`. Customers send the screenshot on WhatsApp; the site has no upload. To test the PhonePe checkout locally, set `VITE_UPI_PAYMENTS=false`; that creates real orders on the live API.
 

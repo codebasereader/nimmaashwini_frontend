@@ -2,8 +2,8 @@ import { buildWhatsAppUrl } from "./checkout";
 import { formatOrderMoney } from "./paymentOrder";
 
 /**
- * Checkout uses UPI instead of PhonePe. Only set VITE_UPI_PAYMENTS for the live
- * build once the real UPI ID is saved in the admin; without one nobody can pay.
+ * Checkout uses UPI instead of PhonePe. Needs a real UPI ID saved in the admin;
+ * without one nobody can pay.
  */
 export const UPI_CHECKOUT_ENABLED =
   import.meta.env.VITE_UPI_PAYMENTS === "true";
