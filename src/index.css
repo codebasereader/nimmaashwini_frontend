@@ -357,6 +357,13 @@
   }
 }
 
+/* Solid, for the chosen one of a group. */
+@utility row-btn-active {
+  border-color: var(--btn-tone);
+  background-color: var(--btn-tone);
+  color: #ffffff;
+}
+
 /* Solid and bigger, for drawers and page headers. */
 @utility row-btn-lg {
   gap: 0.5rem;

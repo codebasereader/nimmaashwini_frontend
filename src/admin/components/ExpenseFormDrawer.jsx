@@ -30,6 +30,7 @@ import {
   splitGstByPlaceOfSupply,
   TAX_TYPE_IGST,
 } from "../../lib/gst";
+import AdminDatePicker from "./AdminDatePicker";
 import AdminDrawer from "./AdminDrawer";
 import ConfirmDialog from "./ConfirmDialog";
 import ExpenseCategoryFormDrawer from "./ExpenseCategoryFormDrawer";
@@ -1157,22 +1158,18 @@ export default function ExpenseFormDrawer({
 
                   <div className="grid gap-3 sm:grid-cols-2">
                     <AdminField label="Expense Date" required>
-                      <AdminInput
-                        type="date"
+                      <AdminDatePicker
                         value={form.expenseDate}
-                        onChange={(e) =>
-                          updateField("expenseDate", e.target.value)
-                        }
-                        required
+                        onChange={(date) => updateField("expenseDate", date)}
+                        label="Expense date"
                       />
                     </AdminField>
                     <AdminField label="Supplier Invoice Date">
-                      <AdminInput
-                        type="date"
+                      <AdminDatePicker
                         value={form.supplierInvoiceDate}
-                        onChange={(e) =>
-                          updateField("supplierInvoiceDate", e.target.value)
-                        }
+                        onChange={(date) => updateField("supplierInvoiceDate", date)}
+                        label="Supplier invoice date"
+                        clearable
                       />
                     </AdminField>
                   </div>
@@ -1230,13 +1227,10 @@ export default function ExpenseFormDrawer({
                   </AdminField>
 
                   <AdminField label="Expense Date" required>
-                    <AdminInput
-                      type="date"
+                    <AdminDatePicker
                       value={form.expenseDate}
-                      onChange={(e) =>
-                        updateField("expenseDate", e.target.value)
-                      }
-                      required
+                      onChange={(date) => updateField("expenseDate", date)}
+                      label="Expense date"
                     />
                   </AdminField>
 
@@ -1704,12 +1698,11 @@ export default function ExpenseFormDrawer({
               {form.isPaid && (
                 <>
                   <AdminField label="Payment Date">
-                    <AdminInput
-                      type="date"
+                    <AdminDatePicker
                       value={form.paymentDate}
-                      onChange={(e) =>
-                        updateField("paymentDate", e.target.value)
-                      }
+                      onChange={(date) => updateField("paymentDate", date)}
+                      label="Payment date"
+                      clearable
                     />
                   </AdminField>
 

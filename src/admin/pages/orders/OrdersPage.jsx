@@ -54,12 +54,12 @@ function formatDateTime(iso) {
 }
 
 const DATE_PRESETS = [
-  { key: "today", label: "Today", getRange: getTodayRange },
-  { key: "yesterday", label: "Yesterday", getRange: getYesterdayRange },
-  { key: "this-month", label: "This Month", getRange: getThisMonthRange },
-  { key: "3-months", label: "3 Months", getRange: () => getPastMonthsRange(3) },
-  { key: "6-months", label: "6 Months", getRange: () => getPastMonthsRange(6) },
-  { key: "1-year", label: "1 Year", getRange: () => getPastMonthsRange(12) },
+  { key: "today", label: "Today", tone: "row-btn-blue", getRange: getTodayRange },
+  { key: "yesterday", label: "Yesterday", tone: "row-btn-violet", getRange: getYesterdayRange },
+  { key: "this-month", label: "This Month", tone: "row-btn-green", getRange: getThisMonthRange },
+  { key: "3-months", label: "3 Months", tone: "row-btn-amber", getRange: () => getPastMonthsRange(3) },
+  { key: "6-months", label: "6 Months", tone: "row-btn-orange", getRange: () => getPastMonthsRange(6) },
+  { key: "1-year", label: "1 Year", tone: "row-btn-red", getRange: () => getPastMonthsRange(12) },
 ];
 
 function toISODate(date) {
@@ -506,10 +506,9 @@ export default function OrdersPage() {
               key={preset.key}
               type="button"
               onClick={() => handlePresetClick(preset)}
-              className={`focus-ring rounded-sm border px-3 py-2 text-[0.65rem] font-semibold tracking-wider uppercase transition-colors ${
-                activePreset === preset.key
-                  ? "border-olive-800 bg-olive-800 text-white"
-                  : "border-cream-300 bg-white text-brown-700 hover:bg-olive-100 hover:text-olive-800"
+              aria-pressed={activePreset === preset.key}
+              className={`row-btn ${preset.tone} focus-ring px-3.5 py-2 ${
+                activePreset === preset.key ? "row-btn-active" : ""
               }`}
             >
               {preset.label}

@@ -1,5 +1,6 @@
-import { CalendarRange, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { iconProps } from "../../lib/icons";
+import AdminDatePicker from "./AdminDatePicker";
 
 /**
  * Start / end date filter used on Insights sections.
@@ -19,26 +20,22 @@ export default function DateRangeFilter({
     <div
       className={`flex flex-wrap items-center gap-2 ${className}`}
     >
-      <div className="flex max-w-full flex-wrap items-center gap-2 rounded-md border border-cream-300 bg-white px-2.5 py-1.5">
-        <CalendarRange
-          {...iconProps(16)}
-          className="shrink-0 text-emerald-700"
-        />
-        <input
-          type="date"
+      <div className="flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-olive-200 bg-white px-1.5 py-1">
+        <AdminDatePicker
           value={fromDate}
-          onChange={(e) => onFromChange(e.target.value)}
-          className="focus-ring border-0 bg-transparent py-1 text-body-sm text-brown-800 outline-none"
-          aria-label="Start date"
+          onChange={onFromChange}
+          range={{ from: fromDate, to: toDate }}
+          label="Start date"
+          plain
         />
-        <span className="text-caption text-brown-400">→</span>
-        <input
-          type="date"
+        <span className="text-body-sm font-bold text-emerald-700">→</span>
+        <AdminDatePicker
           value={toDate}
           min={fromDate || undefined}
-          onChange={(e) => onToChange(e.target.value)}
-          className="focus-ring border-0 bg-transparent py-1 text-body-sm text-brown-800 outline-none"
-          aria-label="End date"
+          onChange={onToChange}
+          range={{ from: fromDate, to: toDate }}
+          label="End date"
+          plain
         />
       </div>
       {onApply && (

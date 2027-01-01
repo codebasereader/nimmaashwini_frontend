@@ -4,6 +4,7 @@ import { COUNTRY_OPTIONS, DOMESTIC_COUNTRY } from "../../../lib/checkout";
 import { validateCheckoutForm } from "../../../lib/order";
 import { usePincodeAutofill } from "../../../hooks/usePincodeAutofill";
 import { loadInvoiceSettings } from "../../../store/slices/invoiceSettingsSlice";
+import AdminDatePicker from "../../components/AdminDatePicker";
 import AdminDrawer from "../../components/AdminDrawer";
 import {
   AdminField,
@@ -249,13 +250,10 @@ export default function OrderFormDrawer({
         <div className="rounded-lg border border-cream-300 bg-white p-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <AdminField label="Order Date" required>
-              <AdminInput
-                type="date"
+              <AdminDatePicker
                 value={orderDate}
-                onChange={(e) => setOrderDate(e.target.value)}
-                className="max-w-xs"
-                name="manual-order-date"
-                autoComplete="off"
+                onChange={setOrderDate}
+                label="Order date"
               />
             </AdminField>
             <AdminField label="Invoice number (auto)">
