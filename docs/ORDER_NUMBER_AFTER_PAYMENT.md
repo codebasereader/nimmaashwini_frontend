@@ -28,18 +28,19 @@ This is only a snapshot. The migration in §5 must read the current data and not
 
 1. An order gets an `orderNumber` **only when `paymentStatus` becomes `COMPLETED`**.
 2. `initiated`, `PENDING`, `FAILED`, `EXPIRED` and unpaid cancelled orders have **no** `orderNumber`.
-3. Future paid orders continue from the **highest paid number**, with no gaps from then on. The old gaps stay as they are. (To fill the old gaps as well, see the switch in §5.)
+3. Every new paid order gets the **lowest free number**. Numbers that were skipped in the past are used first, then the series continues after the highest paid number.
 4. **Never change the number of an order that is already paid.** Those customers have received it on WhatsApp.
-5. Once assigned, a number is permanent, even if the paid order is later cancelled or refunded.
+5. When an order is **cancelled** or **deleted**, its number becomes free and goes to a later order (§4.5). No other order changes.
 6. Manual orders (`POST /api/admin/orders`) are created as `COMPLETED`, so they still get a number at creation, from the same series.
 
-Using the snapshot above, the next paid orders would get `150049`, `150050`, `150051`, and so on, however many payments fail in between.
+Using the snapshot above, the next 21 paid orders fill the 21 missing numbers, lowest first, and the one after that gets `150049`.
 
 ## 3. Schema and indexes
 
 ```js
 orderNumber:   { type: String },   // no longer required; leave it ABSENT when unpaid (not null or "")
 orderSequence: { type: Number },   // new: the numeric part, e.g. 150006
+cancelledOrderNumber: { type: String }, // new: the number a cancelled order had, for reference only, not unique
 ```
 
 ```js
@@ -61,7 +62,9 @@ db.orders.createIndex({ orderSequence: 1 },
 - Leave `orderNumber` out of the response. The frontend only needs `id` and `checkoutPageUrl`.
 - Send PhonePe the order id as `merchantOrderId`, never `orderNumber`.
 
-### 4.2 Allocator (shared by online and manual orders)
+### 4.2 Allocator (shared by online, UPI and manual orders)
+
+`nextSequence` is the lowest number that might be free. The allocator starts there and skips numbers already taken.
 
 ```js
 async function allocateOrderNumber(session) {
@@ -99,6 +102,7 @@ await session.withTransaction(async () => {
     { new: true, session },
   );
   if (!order) return; // another caller already finalised it
+  if (order.status === "cancelled") return; // paid after it was cancelled: no number, flag for refund
 
   if (!order.orderNumber) {
     const number = await allocateOrderNumber(session);
@@ -119,11 +123,41 @@ if (won) await enqueueOrderConfirmation(orderId);
 
 Call the same `allocateOrderNumber(session)` in the same transaction as the insert, and save both fields.
 
-### 4.5 Endpoints that read the number
+### 4.5 Free a number (cancel and delete)
+
+Run this inside the cancel or delete transaction ([ORDER_ACTIONS_BACKEND.md](./ORDER_ACTIONS_BACKEND.md) §2 and §3):
+
+```js
+const FIRST_LIVE_SEQUENCE = 150001; // older test numbers are never used again
+
+async function releaseOrderNumber(order, session) {
+  if (!order.orderNumber) return;
+  await Order.updateOne(
+    { _id: order._id },
+    {
+      $set: { cancelledOrderNumber: order.orderNumber },
+      $unset: { orderNumber: "", orderSequence: "" },
+    },
+    { session },
+  );
+  if (order.orderSequence >= FIRST_LIVE_SEQUENCE) {
+    // $min moves the counter back only when this number is lower.
+    await InvoiceSettings.updateOne(
+      { _id: "default" },
+      { $min: { nextSequence: order.orderSequence } },
+      { session },
+    );
+  }
+}
+```
+
+A cancelled order that is opened again gets a new number from the allocator, never its old one.
+
+### 4.6 Endpoints that read the number
 
 | Endpoint | Change |
 |---|---|
-| `GET /api/admin/orders`, `/:id` | Leave `orderNumber` out for unpaid orders. They must still be listed, and search by name, phone and city must still work. |
+| `GET /api/admin/orders`, `/:id` | Leave `orderNumber` out for unpaid and cancelled orders. Return `cancelledOrderNumber` for cancelled ones, and include it in search. They must still be listed, and search by name, phone and city must still work. |
 | `GET /api/admin/orders/export` | Leave the "Order #" cell blank for unpaid orders. |
 | Customer detail `orders[]` | Leave `orderNumber` out for unpaid orders. Sort by `orderDate`, then `_id`. |
 | `GET /api/orders/confirmation` | Return `orderNumber` only when `COMPLETED`. |
@@ -143,42 +177,41 @@ Back up `orders` and `invoiceSettings` first. Then, in this order:
 
 ```js
 const FIRST_LIVE_SEQUENCE = 150001; // earlier test numbers are not reused
-// false: continue after the last paid number (default).
-// true:  give the old unpaid numbers to the next paid orders first, lowest first.
-const REUSE_OLD_GAPS = false;
 const seqOf = (n) => Number(/^[A-Z]{3}-\d{2}-(\d{1,9})$/.exec(n || "")?.[1]);
 
-// A. Paid orders: store the sequence only. orderNumber is NOT changed.
-for await (const o of Order.find({ paymentStatus: "COMPLETED", orderNumber: { $type: "string" } })) {
+// A. Paid orders that are not cancelled: store the sequence only. orderNumber is NOT changed.
+for await (const o of Order.find({ paymentStatus: "COMPLETED", status: { $ne: "cancelled" }, orderNumber: { $type: "string" } })) {
   const seq = seqOf(o.orderNumber);
   if (seq >= FIRST_LIVE_SEQUENCE) {
     await Order.updateOne({ _id: o._id }, { $set: { orderSequence: seq } });
   }
 }
 
-// B. Unpaid orders: take the number back.
-const released = [];
-for await (const o of Order.find({ paymentStatus: { $ne: "COMPLETED" }, orderNumber: { $type: "string" } })) {
-  const seq = seqOf(o.orderNumber);
+// B. Unpaid and cancelled orders: take the number back.
+const noNumber = { $or: [{ paymentStatus: { $ne: "COMPLETED" } }, { status: "cancelled" }] };
+for await (const o of Order.find({ ...noNumber, orderNumber: { $type: "string" } })) {
   // The filter is checked again here in case the customer pays while this runs.
-  const old = await Order.findOneAndUpdate(
-    { _id: o._id, paymentStatus: { $ne: "COMPLETED" } },
-    { $unset: { orderNumber: "", orderSequence: "" } },
+  await Order.updateOne(
+    { _id: o._id, ...noNumber },
+    {
+      $unset: { orderNumber: "", orderSequence: "" },
+      ...(o.status === "cancelled" && { $set: { cancelledOrderNumber: o.orderNumber } }),
+    },
   );
-  if (old && seq >= FIRST_LIVE_SEQUENCE) released.push(seq);
 }
 
 // C. Order paid during step B, before its number was removed: store its sequence too.
 //    Run step A again here.
 
-// D. Set the counter. The allocator skips any number that is already taken.
-const last = await Order.findOne({ orderSequence: { $type: "number" } }).sort({ orderSequence: -1 });
-const afterLastPaid = last ? last.orderSequence + 1 : FIRST_LIVE_SEQUENCE;
-const next = REUSE_OLD_GAPS ? Math.min(afterLastPaid, ...released) : afterLastPaid;
-await InvoiceSettings.updateOne({ _id: "default" }, { $min: { nextSequence: next } });
+// D. Start looking from the first live number. The allocator skips every number that is taken,
+//    so the next paid orders fill the gaps, lowest first.
+await InvoiceSettings.updateOne({ _id: "default" }, { $set: { nextSequence: FIRST_LIVE_SEQUENCE } });
 ```
 
-With `REUSE_OLD_GAPS = true`, a reused number has a later invoice date than the number after it (`150006` dated after `150048`). Use it only if the client and their accountant ask for it. Never renumber paid orders to tidy this up.
+The client has asked for the old gaps to be filled. Two effects their accountant should know about:
+
+- A reused number has a later invoice date than the number after it (`150006` dated after `150048`). Never renumber paid orders to tidy this up.
+- If a cancelled order's invoice was already sent, its number will later be on a **second** customer's invoice too. If that month's GSTR-1 was already filed, ask the accountant before freeing the number.
 
 - Steps A to C must finish before D. Otherwise the allocator cannot see which numbers are taken.
 - Keep a log of each released number with its order id.
@@ -191,15 +224,17 @@ With `REUSE_OLD_GAPS = true`, a reused number has a later invoice date than the 
 - [ ] Failed payment: no number. Retry and pay: it gets the next number.
 - [ ] Webhook and `check-status` arriving together for one order: one number, one WhatsApp message.
 - [ ] 20 payments completing at the same time: 20 different numbers, none skipped.
+- [ ] Cancel or delete an order: the next paid order gets its number, and no other order changes.
+- [ ] Cancel two orders: the lower number is used first.
 - [ ] Two or more unpaid orders can exist together, with no duplicate-key error.
 - [ ] A manual order gets the next number from the same series.
 - [ ] After the migration, every already-paid order has **exactly** the number it had before.
-- [ ] After the migration, the next paid order gets the highest paid number + 1.
+- [ ] After the migration, the next paid orders fill the old gaps, lowest first, then continue after the highest number.
 - [ ] Pay one order, let two fail, pay another: the two paid orders have consecutive numbers.
 - [ ] The WhatsApp message, the success page, the admin page and GSTR-1 all show the same number.
 
 ## 7. Frontend status
 
-The frontend shows `orderNumber` only when `paymentStatus` is `COMPLETED` (or for a manual order), on the orders list, order details, customer details, browser-built Excel and payment pages. Unpaid orders show "—", and the payment page shows the payment reference instead. It works before and after this backend change, with no field renames.
+The frontend shows `orderNumber` only when `paymentStatus` is `COMPLETED` (or for a manual order) and the order is not cancelled, on the orders list, order details, customer details, browser-built Excel and payment pages. Unpaid orders show "—", and the payment page shows the payment reference instead. It works before and after this backend change, with no field renames.
 
 Hiding the number does **not** stop it being used up. Only this backend change does.

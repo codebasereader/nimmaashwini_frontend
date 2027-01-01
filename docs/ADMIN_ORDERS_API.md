@@ -6,6 +6,8 @@
 
 Use these endpoints in the admin panel to list, view, filter, create (manual), and update customer orders.
 
+**Cancel, delete, change number, resend:** see [ORDER_ACTIONS_BACKEND.md](./ORDER_ACTIONS_BACKEND.md).
+
 **Manual / offline create:** see [ADMIN_MANUAL_ORDER_SCHEMA.md](./ADMIN_MANUAL_ORDER_SCHEMA.md) for `POST /api/admin/orders` (`manual_entry: true`, GST 5%, completed + paid).
 
 ---

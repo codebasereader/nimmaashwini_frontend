@@ -29,15 +29,15 @@ export default function InvoiceButton({ orders, compact = false }) {
   };
 
   return (
-    <span className="inline-flex flex-col items-end gap-1">
+    <span className="inline-flex flex-col gap-1">
       <button
         type="button"
         onClick={handleClick}
         disabled={busy || invoiceable.length === 0}
         className={
           compact
-            ? "focus-ring inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-olive-800 uppercase hover:bg-olive-100 disabled:opacity-50"
-            : "btn btn-secondary shrink-0 px-4 py-2.5 text-[0.68rem] disabled:opacity-50"
+            ? "row-btn row-btn-teal focus-ring"
+            : "row-btn row-btn-teal row-btn-lg focus-ring"
         }
       >
         <FileText {...iconProps(compact ? 13 : 16)} className="shrink-0" />

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, MapPin, Package, Phone, Printer, X } from "lucide-react";
 import { iconProps } from "../../../lib/icons";
-import { isPaidOrder } from "../../../lib/order";
+import { isCancelledOrder, isPaidOrder } from "../../../lib/order";
 
 const MAX_ITEM_LINES = 3;
 const SENDER_CUSTOMER_ID = "1825201953";
@@ -298,9 +298,10 @@ export default function OrderLabelModal({ orders, printDate, onClose }) {
 
   if (!open) return null;
 
-  const printable = orders.filter(isPaidOrder);
+  const canPrint = (order) => isPaidOrder(order) && !isCancelledOrder(order);
+  const printable = orders.filter(canPrint);
   const count = printable.length;
-  const unpaid = orders.filter((order) => !isPaidOrder(order));
+  const unpaid = orders.filter((order) => !canPrint(order));
 
   const handlePrint = async () => {
     // Printing before these load would leave blank logos or the wrong font.

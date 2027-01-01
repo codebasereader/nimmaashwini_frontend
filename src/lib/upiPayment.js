@@ -18,6 +18,7 @@ export const UPI_STATUS_LABELS = {
   under_review: "To verify",
   confirmed: "Confirmed",
   rejected: "Rejected",
+  cancelled: "Cancelled",
 };
 
 export function buildUpiLink({ upiId, upiName, amount, reference }) {

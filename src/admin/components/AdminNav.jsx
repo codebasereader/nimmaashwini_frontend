@@ -22,9 +22,10 @@ import { UPI_ENABLED } from "../../lib/upiPayment";
 
 const SIDEBAR_KEY = "ashwini_admin_sidebar_collapsed";
 
-export const SIDEBAR_EXPANDED_W = "w-52 sm:w-56";
+export const SIDEBAR_EXPANDED_W = "w-56 sm:w-64";
 export const SIDEBAR_COLLAPSED_W = "w-16";
-export const CONTENT_EXPANDED_PL = "pl-52 sm:pl-56";
+// On phones the open menu lies over the page instead of squeezing it.
+export const CONTENT_EXPANDED_PL = "pl-16 sm:pl-64";
 export const CONTENT_COLLAPSED_PL = "pl-16";
 
 /** Admin nav, grouped under headings. Items may include `children` for submenus. */
@@ -36,12 +37,14 @@ const ADMIN_NAV_SECTIONS = [
       {
         id: "insights",
         label: "Insights",
+        color: "text-violet-700 bg-violet-100",
         to: "/admin/insights",
         icon: LayoutDashboard,
       },
       {
         id: "orders",
         label: "Orders",
+        color: "text-sky-700 bg-sky-100",
         to: "/admin/orders",
         icon: ClipboardList,
       },
@@ -50,6 +53,7 @@ const ADMIN_NAV_SECTIONS = [
             {
               id: "upi-payments",
               label: "UPI Payments",
+              color: "text-emerald-700 bg-emerald-100",
               to: "/admin/upi-payments",
               icon: IndianRupee,
             },
@@ -58,6 +62,7 @@ const ADMIN_NAV_SECTIONS = [
       {
         id: "expenses",
         label: "Expenses",
+        color: "text-rose-700 bg-rose-100",
         to: "/admin/expenses",
         icon: Receipt,
       },
@@ -70,12 +75,14 @@ const ADMIN_NAV_SECTIONS = [
       {
         id: "catalog-products",
         label: "Catalog",
+        color: "text-amber-800 bg-amber-100",
         to: "/admin/products",
         icon: Package,
       },
       {
         id: "categories",
         label: "Categories",
+        color: "text-teal-700 bg-teal-100",
         to: "/admin/categories",
         icon: LayoutList,
       },
@@ -88,6 +95,7 @@ const ADMIN_NAV_SECTIONS = [
       {
         id: "customers",
         label: "Customer Data",
+        color: "text-pink-700 bg-pink-100",
         to: "/admin/customers",
         icon: Users,
       },
@@ -100,6 +108,7 @@ const ADMIN_NAV_SECTIONS = [
       {
         id: "master-data",
         label: "Master Data",
+        color: "text-indigo-700 bg-indigo-100",
         icon: Database,
         children: [
           {
@@ -141,6 +150,7 @@ const ADMIN_NAV_SECTIONS = [
       {
         id: "gstr1",
         label: "GSTR-1 Filing",
+        color: "text-orange-800 bg-orange-100",
         to: "/admin/gstr1",
         icon: FileSpreadsheet,
       },
@@ -148,8 +158,11 @@ const ADMIN_NAV_SECTIONS = [
   },
 ];
 
+const isPhone = () => window.matchMedia("(max-width: 639px)").matches;
+
 export function useAdminSidebarCollapsed() {
   const [collapsed, setCollapsed] = useState(() => {
+    if (isPhone()) return true;
     try {
       return localStorage.getItem(SIDEBAR_KEY) === "1";
     } catch {
@@ -158,6 +171,7 @@ export function useAdminSidebarCollapsed() {
   });
 
   useEffect(() => {
+    if (isPhone()) return;
     try {
       localStorage.setItem(SIDEBAR_KEY, collapsed ? "1" : "0");
     } catch {
@@ -167,12 +181,16 @@ export function useAdminSidebarCollapsed() {
 
   const toggle = () => setCollapsed((value) => !value);
 
-  return { collapsed, toggle };
+  const closeOnPhone = () => {
+    if (isPhone()) setCollapsed(true);
+  };
+
+  return { collapsed, toggle, closeOnPhone };
 }
 
 function sideNavLinkClass(isActive, collapsed, nested = false) {
-  return `flex items-center rounded-sm py-2.5 text-[0.72rem] font-semibold tracking-[0.1em] uppercase transition-colors ${
-    collapsed ? "justify-center px-2" : nested ? "gap-2 pl-9 pr-3" : "gap-3 px-3"
+  return `flex items-center rounded-lg py-2 text-[0.8rem] leading-snug font-semibold transition-colors ${
+    collapsed ? "justify-center px-2" : nested ? "gap-2 pl-14 pr-3" : "gap-3 px-3"
   } ${
     isActive
       ? "bg-olive-800 text-white"
@@ -181,13 +199,23 @@ function sideNavLinkClass(isActive, collapsed, nested = false) {
 }
 
 function parentButtonClass(active, collapsed) {
-  return `flex w-full items-center rounded-sm py-2.5 text-[0.72rem] font-semibold tracking-[0.1em] uppercase transition-colors ${
+  return `flex w-full items-center rounded-lg py-2 text-[0.8rem] leading-snug font-semibold transition-colors ${
     collapsed ? "justify-center px-2" : "gap-3 px-3"
   } ${
     active
       ? "bg-olive-100 text-olive-800"
       : "text-brown-700 hover:bg-olive-100 hover:text-olive-800"
   }`;
+}
+
+function NavIcon({ icon: Icon, color }) {
+  return (
+    <span
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${color}`}
+    >
+      <Icon {...iconProps(18)} />
+    </span>
+  );
 }
 
 function NavParentItem({ item, collapsed }) {
@@ -216,10 +244,7 @@ function NavParentItem({ item, collapsed }) {
           className={parentButtonClass(childActive, true)}
           aria-expanded={open}
         >
-          <Icon
-            {...iconProps(20)}
-            className={`shrink-0 ${childActive ? "text-olive-800" : "text-brown-400"}`}
-          />
+          <NavIcon icon={Icon} color={item.color} />
         </button>
         {open &&
           item.children.map((child) => (
@@ -245,11 +270,8 @@ function NavParentItem({ item, collapsed }) {
         className={parentButtonClass(childActive, false)}
         aria-expanded={open}
       >
-        <Icon
-          {...iconProps(20)}
-          className={`shrink-0 ${childActive ? "text-olive-800" : "text-brown-400"}`}
-        />
-        <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
+        <NavIcon icon={Icon} color={item.color} />
+        <span className="min-w-0 flex-1 text-left break-words">{item.label}</span>
         <ChevronDown
           {...iconProps(14)}
           className={`shrink-0 text-brown-400 transition-transform ${open ? "rotate-180" : ""}`}
@@ -265,7 +287,7 @@ function NavParentItem({ item, collapsed }) {
                 sideNavLinkClass(isActive, false, true)
               }
             >
-              <span className="truncate">{child.label}</span>
+              <span className="min-w-0 break-words">{child.label}</span>
             </NavLink>
           ))}
         </div>
@@ -274,7 +296,7 @@ function NavParentItem({ item, collapsed }) {
   );
 }
 
-export function AdminSidebar({ collapsed, onToggle }) {
+export function AdminSidebar({ collapsed, onToggle, onNavigate }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const user = useSelector((state) => state.auth.user);
@@ -297,6 +319,9 @@ export function AdminSidebar({ collapsed, onToggle }) {
 
   return (
     <aside
+      onClick={(event) => {
+        if (event.target.closest("a")) onNavigate();
+      }}
       className={`fixed inset-y-0 left-0 z-[var(--z-sticky)] flex flex-col border-r border-cream-300 bg-cream-50 transition-[width] duration-200 ease-out ${
         collapsed ? SIDEBAR_COLLAPSED_W : SIDEBAR_EXPANDED_W
       }`}
@@ -387,17 +412,17 @@ export function AdminSidebar({ collapsed, onToggle }) {
                 >
                   {({ isActive }) => (
                     <>
-                      <Icon
-                        {...iconProps(20)}
-                        className={`shrink-0 ${isActive ? "text-white" : "text-brown-400"}`}
+                      <NavIcon
+                        icon={Icon}
+                        color={isActive ? "bg-white/20 text-white" : item.color}
                       />
                       {!collapsed && (
-                        <span className="truncate">{item.label}</span>
+                        <span className="min-w-0 break-words">{item.label}</span>
                       )}
                       {!collapsed && badges[item.id] > 0 && (
                         <span
                           aria-label={`${badges[item.id]} to verify`}
-                          className="ml-auto shrink-0 rounded-full bg-terracotta-600 px-2 py-0.5 text-[0.62rem] tracking-normal text-white"
+                          className="ml-auto shrink-0 rounded-full bg-rose-600 px-2 py-0.5 text-[0.62rem] tracking-normal text-white"
                         >
                           {badges[item.id]}
                         </span>
@@ -415,7 +440,7 @@ export function AdminSidebar({ collapsed, onToggle }) {
         className={`border-t border-cream-300 py-4 ${collapsed ? "px-2" : "px-4"}`}
       >
         {!collapsed && user && (
-          <p className="mb-3 truncate text-body-sm text-brown-600">
+          <p className="mb-3 text-body-sm break-words text-brown-600">
             {user.name || user.email}
           </p>
         )}
@@ -423,11 +448,11 @@ export function AdminSidebar({ collapsed, onToggle }) {
           type="button"
           onClick={handleLogout}
           title="Logout"
-          className={`focus-ring inline-flex items-center justify-center gap-2 rounded-sm border border-terracotta-500/50 bg-transparent text-[0.68rem] font-semibold tracking-[0.12em] text-terracotta-600 uppercase transition-colors hover:border-terracotta-500 hover:bg-terracotta-500/10 ${
+          className={`focus-ring inline-flex items-center justify-center gap-2 rounded-sm border border-rose-300 bg-rose-50 text-[0.68rem] font-semibold tracking-[0.12em] text-rose-700 uppercase transition-colors hover:bg-rose-100 ${
             collapsed ? "h-10 w-full px-0" : "w-full px-3 py-2"
           }`}
         >
-          <LogOut {...iconProps(18)} className="shrink-0 text-terracotta-600" />
+          <LogOut {...iconProps(18)} className="shrink-0" />
           {!collapsed && <span>Logout</span>}
         </button>
       </div>

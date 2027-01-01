@@ -14,12 +14,19 @@ export function isPaidOrder(order) {
   );
 }
 
+export function isCancelledOrder(order) {
+  return String(order?.status || "").toLowerCase() === "cancelled";
+}
+
 /**
  * The order number is the GST invoice number, so only paid orders may show one.
+ * Cancelling gives the number back for a later order.
  * Returns "" otherwise. See docs/ORDER_NUMBER_AFTER_PAYMENT.md
  */
 export function getOrderNumber(order) {
-  return isPaidOrder(order) ? order?.orderNumber || "" : "";
+  return isPaidOrder(order) && !isCancelledOrder(order)
+    ? order?.orderNumber || ""
+    : "";
 }
 
 /**

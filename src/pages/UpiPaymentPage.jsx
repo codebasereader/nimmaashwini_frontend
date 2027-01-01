@@ -43,6 +43,13 @@ function getContent(order, error) {
         title: "Order Confirmed",
         text: "Thank you for your order. We have received your payment and will contact you on your registered number to arrange delivery.",
       };
+    case "cancelled":
+      return {
+        icon: AlertCircle,
+        badge: "bg-terracotta-500/15 text-terracotta-600",
+        title: "Order Cancelled",
+        text: "This order was cancelled. If you have any questions, please contact us on WhatsApp.",
+      };
     case "rejected":
       return {
         icon: AlertCircle,

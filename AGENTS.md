@@ -94,6 +94,13 @@ src/
 - Its endpoints are served by `dev/upiDemoServer.js` (a Vite dev plugin that saves to the git-ignored `.upi-demo/`), because the real backend doesn't have them yet. The contract is `docs/UPI_PAYMENT_BACKEND.md`.
 - UPI ID, scanner picture, invoice bank details and signature are edited in `/admin/payment-settings` and saved in `.upi-demo/settings.json`. Customers send the screenshot on WhatsApp; the site has no upload. To test the PhonePe checkout locally, set `VITE_UPI_PAYMENTS=false`; that creates real orders on the live API.
 
+### Local demo orders
+
+- In dev, admin Orders, Customer Data and Invoice Number also use the demo server (`VITE_DEMO_ORDERS=true`, `dev/demoOrders.js`), so testing Cancel or Delete never touches live orders. Set it to `false` to see live data.
+- `src/lib/demoMode.js` has the switches for features waiting on the backend (`ORDER_TOOLS_ENABLED`, `VIEWER_COUNT_ENABLED`).
+- Order buttons and their dialogs are shared: `OrderActionButtons` and `OrderActionDialogs`, with rules in `lib/orderActions.js`. Small coloured admin buttons use `row-btn` + `row-btn-<colour>` (`row-btn-lg` for solid).
+- The product viewer count is real visitors only. Don't bring back invented numbers.
+
 ### Invoices
 
 - `src/lib/invoice/` builds the tax invoice PDF (`buildInvoicePdf.js` also runs in Node, for the backend). Load `downloadInvoice.js` only with `import()`; the fonts are large. Paid orders only. Its buttons are behind `UPI_ENABLED` until the backend has the settings endpoint. Spec: `docs/INVOICE_AND_WHATSAPP_BACKEND.md`.

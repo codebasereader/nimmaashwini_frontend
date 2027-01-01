@@ -1,13 +1,11 @@
-import { FileText } from "lucide-react";
 import { useState } from "react";
 import { formatINR } from "../orders/orderMath";
-import { iconProps } from "../../../lib/icons";
 import { formatOrderDate } from "../../../lib/paymentOrder";
 import { UPI_STATUS_LABELS } from "../../../lib/upiPayment";
-import { getWhatsAppBadge } from "../../../lib/whatsappConfirmation";
 import AdminDrawer from "../../components/AdminDrawer";
 import { AdminField, AdminTextarea } from "../../components/AdminFormFields";
-import InvoiceButton from "../../components/InvoiceButton";
+import OrderActionButtons from "../../components/OrderActionButtons";
+import WhatsAppConfirmationSection from "../orders/WhatsAppConfirmationSection";
 import UpiStatusPill from "./UpiStatusPill";
 
 const ERROR_BOX =
@@ -35,30 +33,6 @@ function Detail({ label, value }) {
   );
 }
 
-function WhatsAppSection({ confirmation }) {
-  const demo = confirmation.status === "DEMO";
-  return (
-    <Section title="WhatsApp confirmation">
-      <p className="text-body-sm font-semibold text-brown-800">
-        {demo
-          ? "Demo, not sent. In the live version, this message and the invoice go to the customer automatically."
-          : getWhatsAppBadge(confirmation.status).label}
-      </p>
-      {confirmation.message ? (
-        <p className="rounded-lg bg-olive-100 px-4 py-3 text-body-sm whitespace-pre-line text-brown-900">
-          {confirmation.message}
-        </p>
-      ) : null}
-      {confirmation.attachment ? (
-        <p className="flex items-center gap-2 text-body-sm text-brown-700">
-          <FileText {...iconProps(16)} className="text-olive-700" />
-          Attached: {confirmation.attachment}
-        </p>
-      ) : null}
-    </Section>
-  );
-}
-
 /** Render with key={order id} so a half-typed reason doesn't carry over. */
 export default function UpiPaymentDrawer({
   open,
@@ -70,11 +44,12 @@ export default function UpiPaymentDrawer({
   mutationError,
   onConfirm,
   onReject,
+  onAction,
 }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const customer = order?.customer || {};
-  const canDecide = order && order.status !== "confirmed";
+  const canDecide = order && !["confirmed", "cancelled"].includes(order.status);
 
   const handleReject = async () => {
     if (await onReject(reason.trim())) setRejecting(false);
@@ -104,7 +79,7 @@ export default function UpiPaymentDrawer({
           type="button"
           onClick={handleReject}
           disabled={saving || !reason.trim()}
-          className="btn rounded-sm bg-terracotta-600 px-4 py-2.5 text-[0.68rem] text-white hover:bg-terracotta-500 disabled:opacity-60"
+          className="btn rounded-sm bg-rose-700 px-4 py-2.5 text-[0.68rem] text-white hover:bg-rose-800 disabled:opacity-60"
         >
           {saving ? "Saving…" : "Reject Payment"}
         </button>
@@ -117,7 +92,7 @@ export default function UpiPaymentDrawer({
           type="button"
           onClick={() => setRejecting(true)}
           disabled={saving}
-          className="btn btn-secondary px-4 py-2.5 text-[0.68rem]"
+          className="row-btn row-btn-red row-btn-lg focus-ring"
         >
           Reject
         </button>
@@ -161,14 +136,24 @@ export default function UpiPaymentDrawer({
             <Detail label="Payment reference" value={order.reference} />
             <Detail
               label="Order number"
-              value={order.orderNumber || "Given after you confirm"}
+              value={
+                order.orderNumber ||
+                (order.status === "cancelled"
+                  ? `Cancelled (was ${order.cancelledOrderNumber})`
+                  : "Given after you confirm")
+              }
             />
             <Detail label="Ordered" value={formatOrderDate(order.createdAt)} />
           </div>
 
-          {order.status === "confirmed" ? (
-            <InvoiceButton orders={[order]} />
-          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <OrderActionButtons
+              order={order}
+              onAction={onAction}
+              actions={["label", "invoice", "resend", "phone", "cancel"]}
+              large
+            />
+          </div>
 
           {order.status === "rejected" ? (
             <Detail
@@ -177,11 +162,9 @@ export default function UpiPaymentDrawer({
             />
           ) : null}
 
-          {order.whatsappConfirmation ? (
-            <WhatsAppSection confirmation={order.whatsappConfirmation} />
-          ) : null}
+          <WhatsAppConfirmationSection order={order} />
 
-          {order.status === "confirmed" ? null : (
+          {canDecide ? (
             <Section title="Payment screenshot">
               <p className="text-body-sm text-brown-700">
                 {order.proofMethod === "whatsapp"
@@ -193,7 +176,7 @@ export default function UpiPaymentDrawer({
                 .
               </p>
             </Section>
-          )}
+          ) : null}
 
           <Section title="Customer">
             <div className="grid grid-cols-2 gap-4">

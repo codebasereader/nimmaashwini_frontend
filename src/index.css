@@ -326,6 +326,86 @@
   }
 }
 
+/* ─── Admin action buttons ──────────────────────────────────────────────── */
+
+@utility row-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--btn-tone) 40%, white);
+  border-radius: var(--radius-md);
+  background-color: var(--btn-soft);
+  color: var(--btn-tone);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-fast) var(--ease-smooth),
+    color var(--duration-fast) var(--ease-smooth);
+
+  &:hover:not(:disabled) {
+    background-color: var(--btn-tone);
+    color: #ffffff;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+/* Solid and bigger, for drawers and page headers. */
+@utility row-btn-lg {
+  gap: 0.5rem;
+  padding: 0.65rem 1rem;
+  border-color: var(--btn-tone);
+  background-color: var(--btn-tone);
+  color: #ffffff;
+  font-size: 0.8rem;
+
+  &:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--btn-tone) 85%, black);
+  }
+}
+
+@utility row-btn-blue {
+  --btn-tone: var(--color-sky-800);
+  --btn-soft: var(--color-sky-100);
+}
+
+@utility row-btn-green {
+  --btn-tone: var(--color-emerald-700);
+  --btn-soft: var(--color-emerald-100);
+}
+
+@utility row-btn-teal {
+  --btn-tone: var(--color-teal-800);
+  --btn-soft: var(--color-teal-100);
+}
+
+@utility row-btn-violet {
+  --btn-tone: var(--color-violet-700);
+  --btn-soft: var(--color-violet-100);
+}
+
+@utility row-btn-amber {
+  --btn-tone: var(--color-amber-800);
+  --btn-soft: var(--color-amber-100);
+}
+
+@utility row-btn-orange {
+  --btn-tone: var(--color-orange-700);
+  --btn-soft: var(--color-orange-100);
+}
+
+@utility row-btn-red {
+  --btn-tone: var(--color-rose-700);
+  --btn-soft: var(--color-rose-100);
+}
+
 /* ─── Card & Surface Utilities ──────────────────────────────────────────── */
 
 @utility card {
@@ -941,6 +1021,42 @@
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+
+@utility channel-marquee-track {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  animation: notice-marquee 60s linear infinite;
+
+  &:hover {
+    animation-play-state: paused;
+  }
+
+  /* Without movement the long text would be cut off, so let it wrap. */
+  @media (prefers-reduced-motion: reduce) {
+    width: 100%;
+    animation: none;
+    white-space: normal;
+
+    & > [aria-hidden] {
+      display: none;
+    }
+
+    & > .channel-marquee-text {
+      display: block;
+      text-align: center;
+
+      & > span {
+        display: block;
+        margin: 0.25rem 1rem;
+      }
+
+      & > svg {
+        display: none;
+      }
+    }
   }
 }
 

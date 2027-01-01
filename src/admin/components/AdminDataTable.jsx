@@ -19,7 +19,7 @@ export default function AdminDataTable({
     <div className="overflow-hidden rounded-lg border border-cream-300 bg-white">
       <div className="overflow-x-auto">
         <table className="min-w-full text-left text-body-sm">
-          <thead className="border-b border-cream-300 bg-cream-100">
+          <thead className="border-b border-olive-200 bg-olive-100">
             <tr>
               {columns.map((col) => (
                 <th
@@ -70,7 +70,7 @@ export function StatusPill({ status }) {
     normalized === "delivered" ||
     normalized === "completed" ||
     normalized === "paid"
-      ? "bg-olive-100 text-olive-800"
+      ? "bg-emerald-100 text-emerald-800"
       : normalized === "draft" ||
           normalized === "pending" ||
           normalized === "initiated" ||
@@ -79,7 +79,7 @@ export function StatusPill({ status }) {
         : normalized === "shipped"
           ? "bg-sky-100 text-sky-800"
           : normalized === "cancelled" || normalized === "failed" || normalized === "inactive"
-            ? "bg-terracotta-500/15 text-terracotta-600"
+            ? "bg-rose-100 text-rose-800"
             : "bg-cream-300 text-brown-600";
 
   return (

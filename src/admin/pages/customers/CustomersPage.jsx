@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { RefreshCw, Search } from "lucide-react";
+import { Eye, Phone, RefreshCw, Search } from "lucide-react";
 import {
   clearAdminOrderDetail,
   clearAdminOrderErrors,
@@ -14,10 +14,13 @@ import {
   runCustomerBackfill,
 } from "../../../store/slices/customersSlice";
 import { iconProps } from "../../../lib/icons";
+import { ORDER_TOOLS_ENABLED } from "../../../lib/demoMode";
 import { getRowId } from "../../lib/entityId";
 import AdminDataTable from "../../components/AdminDataTable";
 import AdminPagination from "../../components/AdminPagination";
 import { AdminInput } from "../../components/AdminFormFields";
+import DemoDataNote from "../../components/DemoDataNote";
+import OrderActionDialogs from "../../components/OrderActionDialogs";
 import OrderDetailDrawer from "../orders/OrderDetailDrawer";
 import { formatINR } from "../orders/orderMath";
 import CustomerDetailDrawer from "./CustomerDetailDrawer";
@@ -60,6 +63,7 @@ export default function CustomersPage() {
   const [search, setSearch] = useState("");
   const [detailOpen, setDetailOpen] = useState(false);
   const [orderOpen, setOrderOpen] = useState(false);
+  const [changing, setChanging] = useState(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -69,7 +73,7 @@ export default function CustomersPage() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  useEffect(() => {
+  const reload = useCallback(() => {
     dispatch(
       loadCustomers({
         page,
@@ -79,6 +83,19 @@ export default function CustomersPage() {
       }),
     );
   }, [dispatch, page, search]);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  const askNewNumber = (customer) =>
+    setChanging({ type: "customer-phone", order: customer });
+
+  const handleNumberChanged = (_type, _customer, updated) => {
+    reload();
+    // The phone can be the customer id, so open the record it has now.
+    if (detailOpen) dispatch(loadCustomerById(getRowId(updated)));
+  };
 
   const openCustomer = (row) => {
     const id = getRowId(row);
@@ -159,16 +176,32 @@ export default function CustomersPage() {
       label: "Actions",
       align: "right",
       render: (row) => (
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            openCustomer(row);
-          }}
-          className="focus-ring rounded-sm px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-olive-800 uppercase hover:bg-olive-100"
-        >
-          View
-        </button>
+        <div className="flex justify-end gap-1.5">
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              openCustomer(row);
+            }}
+            className="row-btn row-btn-blue focus-ring"
+          >
+            <Eye {...iconProps(13)} />
+            View
+          </button>
+          {ORDER_TOOLS_ENABLED ? (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                askNewNumber(row);
+              }}
+              className="row-btn row-btn-amber focus-ring"
+            >
+              <Phone {...iconProps(13)} />
+              Change Number
+            </button>
+          ) : null}
+        </div>
       ),
     },
   ];
@@ -196,6 +229,8 @@ export default function CustomersPage() {
           {backfillStatus === "loading" ? "Backfilling…" : "Backfill"}
         </button>
       </div>
+
+      <DemoDataNote />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="relative min-w-[16rem] flex-1">
@@ -262,6 +297,13 @@ export default function CustomersPage() {
         loading={detailStatus === "loading"}
         error={detailError}
         onOpenOrder={openOrder}
+        onChangeNumber={ORDER_TOOLS_ENABLED ? askNewNumber : undefined}
+      />
+
+      <OrderActionDialogs
+        action={changing}
+        onClose={() => setChanging(null)}
+        onDone={handleNumberChanged}
       />
 
       <OrderDetailDrawer

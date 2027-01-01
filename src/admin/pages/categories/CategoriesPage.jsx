@@ -158,14 +158,14 @@ export default function CategoriesPage() {
                     <button
                       type="button"
                       onClick={() => openEdit(category)}
-                      className="focus-ring rounded-sm px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-olive-800 uppercase transition-colors hover:bg-olive-100"
+                      className="row-btn row-btn-amber focus-ring"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(category)}
-                      className="focus-ring rounded-sm px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-terracotta-600 uppercase transition-colors hover:bg-terracotta-500/10"
+                      className="row-btn row-btn-red focus-ring"
                     >
                       Delete
                     </button>

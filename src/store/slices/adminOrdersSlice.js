@@ -3,7 +3,6 @@ import {
   createAdminOrder as createAdminOrderRequest,
   fetchAdminOrderById,
   fetchAdminOrders,
-  resendWhatsAppConfirmation,
   updateAdminOrderStatus,
 } from "../../api/adminOrders";
 import { getEntityId } from "./crudHelpers";
@@ -57,27 +56,6 @@ export const refreshAdminOrder = createAsyncThunk(
       return await fetchAdminOrderById(id, auth.token);
     } catch (error) {
       return rejectWithValue(error.message || "Failed to refresh order");
-    }
-  },
-);
-
-export const resendOrderWhatsApp = createAsyncThunk(
-  "adminOrders/resendWhatsApp",
-  async ({ id, confirmPossibleDuplicate }, { getState, rejectWithValue }) => {
-    try {
-      const { auth } = getState();
-      return await resendWhatsAppConfirmation(
-        id,
-        { confirmPossibleDuplicate },
-        auth.token,
-      );
-    } catch (error) {
-      // The UI branches on status and errors, not just the message.
-      return rejectWithValue({
-        message: error.message || "Failed to resend WhatsApp confirmation",
-        status: error.status,
-        errors: error.errors,
-      });
     }
   },
 );
@@ -158,24 +136,10 @@ const adminOrdersSlice = createSlice({
         state.detailStatus = "failed";
         state.detailError = action.payload;
       })
-      // Both can finish after another order was opened, so match on id.
+      // Can finish after another order was opened, so match on id.
       .addCase(refreshAdminOrder.fulfilled, (state, action) => {
         if (getEntityId(state.selected) === action.meta.arg) {
           state.selected = action.payload;
-        }
-      })
-      .addCase(resendOrderWhatsApp.fulfilled, (state, action) => {
-        if (getEntityId(state.selected) === action.meta.arg.id) {
-          state.selected.whatsappConfirmation = action.payload;
-        }
-      })
-      .addCase(resendOrderWhatsApp.rejected, (state, action) => {
-        // 404: this order has no confirmation, so stop offering one.
-        if (
-          action.payload?.status === 404 &&
-          getEntityId(state.selected) === action.meta.arg.id
-        ) {
-          state.selected.whatsappConfirmation = null;
         }
       })
       .addCase(editAdminOrderStatus.pending, (state) => {

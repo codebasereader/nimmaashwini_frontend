@@ -1,4 +1,5 @@
 const BADGES = {
+  DEMO: { label: "Demo, not really sent", tone: "grey" },
   QUEUED: { label: "Sending…", tone: "grey" },
   SENDING: { label: "Sending…", tone: "grey" },
   SENT: { label: "Sent", tone: "green" },
@@ -34,8 +35,12 @@ export function getResendOutcome(confirmation) {
   const status = confirmation?.status;
   const reason = getWhatsAppErrorText(confirmation?.lastError);
 
+  if (status === "DEMO") {
+    return { tone: "green", text: "Demo: the message would be sent again now." };
+  }
+
   if (status === "SENT" || status === "DELIVERED" || status === "READ") {
-    return { tone: "green", text: "Confirmation resent" };
+    return { tone: "green", text: "WhatsApp message sent again." };
   }
   if (status === "QUEUED" || status === "SENDING") {
     return {

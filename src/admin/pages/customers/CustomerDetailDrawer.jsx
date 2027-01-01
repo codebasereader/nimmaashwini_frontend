@@ -1,3 +1,5 @@
+import { Phone } from "lucide-react";
+import { iconProps } from "../../../lib/icons";
 import AdminDrawer from "../../components/AdminDrawer";
 import AdminDataTable, { StatusPill } from "../../components/AdminDataTable";
 import { formatINR } from "../orders/orderMath";
@@ -56,6 +58,7 @@ export default function CustomerDetailDrawer({
   loading = false,
   error = null,
   onOpenOrder,
+  onChangeNumber,
 }) {
   const address = customer?.address || {};
   const orders = customer?.orders || [];
@@ -136,6 +139,18 @@ export default function CustomerDetailDrawer({
       title={customer?.name || "Customer"}
       subtitle={customer?.phoneDisplay || customer?.phone || undefined}
       size="xl"
+      headerActions={
+        customer && onChangeNumber ? (
+          <button
+            type="button"
+            onClick={() => onChangeNumber(customer)}
+            className="row-btn row-btn-amber row-btn-lg focus-ring"
+          >
+            <Phone {...iconProps(16)} />
+            Change Number
+          </button>
+        ) : null
+      }
     >
       {loading && (
         <p className="text-body-sm text-brown-500">Loading customer…</p>

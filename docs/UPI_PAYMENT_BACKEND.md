@@ -23,8 +23,9 @@ This replaces the PhonePe gateway. Customers pay the client's UPI ID directly an
 | `under_review` | Customer opened WhatsApp from the payment page (they may not have sent it) | `initiated` |
 | `confirmed` | Admin has seen the money | `COMPLETED` |
 | `rejected` | Admin could not verify it; the customer may send proof again | `initiated` |
+| `cancelled` | Admin cancelled a confirmed order; its number is free again | `COMPLETED` |
 
-`confirmed` is final. Every other status can move to `under_review`, `confirmed` or `rejected`.
+A `confirmed` order can only move to `cancelled`, which is final. Every other status can move to `under_review`, `confirmed` or `rejected`. Cancel, change number and resend use the normal order endpoints in [ORDER_ACTIONS_BACKEND.md](./ORDER_ACTIONS_BACKEND.md).
 
 ## 2. Data
 
@@ -59,7 +60,7 @@ All use the normal `{ success, message, data, errors }` envelope.
 - **`:id` must be impossible to guess** (a random UUID, not a Mongo `_id`), because these pages have no login.
 - **Take prices from the database, never from the request.** Validate and reserve stock exactly as `POST /api/orders` does.
 - **Public view:** `id`, `reference`, `status`, `paymentStatus`, `orderNumber` (only when confirmed), `proofMethod`, `rejectionReason`, `items`, totals, dates and `customer` with phone and address masked, as in `/orders/confirmation`.
-- **Proof:** set `proofMethod: "whatsapp"`, `proofSubmittedAt` and `upiStatus: "under_review"`. Calling it again is harmless. Return `409` once the order is confirmed.
+- **Proof:** set `proofMethod: "whatsapp"`, `proofSubmittedAt` and `upiStatus: "under_review"`. Calling it again is harmless. Return `409` once the order is confirmed or cancelled.
 - Rate-limit create and proof by IP.
 
 ### Admin (admin login required)
@@ -101,7 +102,7 @@ Edited in the admin under **Master Data → Payment & Invoice**. One document:
 
 Do this in one transaction, using `allocateOrderNumber` from [ORDER_NUMBER_AFTER_PAYMENT.md](./ORDER_NUMBER_AFTER_PAYMENT.md) §4.2:
 
-1. Update the order only if `upiStatus` is not `confirmed`. Set `upiStatus: "confirmed"`, `paymentStatus: "COMPLETED"`, `status: "completed"`, `paidAt` and `confirmedBy`. If nothing matched, return `409`.
+1. Update the order only if `upiStatus` is not `confirmed` or `cancelled`. Set `upiStatus: "confirmed"`, `paymentStatus: "COMPLETED"`, `status: "completed"`, `paidAt` and `confirmedBy`. If nothing matched, return `409`.
 2. Assign the order number and commit the stock.
 3. **After the commit**, queue the WhatsApp confirmation through the existing `enqueueOrderConfirmation(orderId)`, with its unique `(orderId, type)` guard.
 
@@ -137,6 +138,7 @@ Admins need time to check payments, so the PhonePe expiry job must **not** handl
 - [ ] Changing the price in the browser does not change the amount to pay.
 - [ ] An unpaid, under-review or rejected order has no order number.
 - [ ] Double confirm gives one number, one WhatsApp message and a `409`.
+- [ ] Cancelling a confirmed order frees its number, and it cannot be confirmed again.
 - [ ] A rejected customer can send proof again and then be confirmed.
 - [ ] The public settings endpoint returns no bank details or signature.
 - [ ] A normal admin cannot change the UPI ID, and every change is logged.

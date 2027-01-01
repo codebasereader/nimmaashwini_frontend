@@ -7,7 +7,7 @@ export const LEGAL_NAV = [
 
 const CONTACT_LINES = [
   "Ashwini Natural Products",
-  "Email: hello@ashwinibynatural.com",
+  "Email: ashwininaturalproducts@gmail.com",
   "Phone: 6363250586",
   "Address: Rajarajeshwari Nagar, Bengaluru, Karnataka, 560098",
 ];

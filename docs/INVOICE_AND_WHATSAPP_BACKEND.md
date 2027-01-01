@@ -10,7 +10,7 @@
 
 When an order is confirmed, create its tax invoice PDF and send it with the WhatsApp confirmation, in **one** message.
 
-- Only for `COMPLETED` orders that have an `orderNumber`. The invoice number **is** the order number.
+- Only for `COMPLETED` orders that have an `orderNumber` and are not cancelled. The invoice number **is** the order number.
 - Rupee orders only. Other currencies need a separate design.
 - Same layout as the client's existing invoice.
 
@@ -56,7 +56,7 @@ Load fonts and logo once per Lambda container. Kannada names and addresses work;
 
 ### Saving
 
-- Save the PDF once in a **private** S3 location, for example `invoices/2027/JAN-27-150049.pdf`, and store `invoiceKey` and `invoiceCreatedAt` on the order.
+- Save the PDF once in a **private** S3 location, for example `invoices/2027/<orderId>/JAN-27-150049.pdf`. The order id is needed because a cancelled order's number is used again. Store `invoiceKey` and `invoiceCreatedAt` on the order.
 - Reuse the saved file for resends. Changing the bank details or signature later must not change an invoice already sent.
 
 ## 3. WhatsApp
@@ -66,10 +66,35 @@ The approved template `order_confirmation_with_delivery` is text only, and a fil
 | Setting | Value |
 |---|---|
 | Name | `order_confirmation_with_invoice` (suggested) |
-| Category | Utility |
+| Category | Utility (see the warning below) |
 | Header | **Document** (upload a sample invoice PDF with made-up customer details) |
-| Body | Same text and variables `{{1}}` to `{{6}}` as today |
+| Body | Text below, with the same variables `{{1}}` to `{{6}}` as today |
 | Button | Same website button |
+
+Body, exactly:
+
+```
+Hello {{1}}, your order is confirmed! 🎉
+
+Thank you for shopping with Ashwini Natural Products. Here is your order summary:
+
+Order No: {{2}}
+Items: {{3}}
+Amount Paid: {{4}}
+Delivery Address: {{5}}
+Expected Delivery: {{6}}
+
+Our team is carefully packing your products. Please keep your phone reachable for the delivery partner's call.
+
+For any help, contact us on whatsapp : +91 6363250586.
+
+Please follow our official WhatsApp Channel to read the customer experiences and reviews (Customer Reviews) that we share every day. ❤️🙏
+https://whatsapp.com/channel/0029VakCdrR42DcawpMTQ11J
+
+Instagram: https://www.instagram.com/ashwininaturalproducts/
+```
+
+**Warning:** the invitation to follow a channel is promotional. Meta may approve this template as **Marketing** instead of Utility. Marketing messages cost more, and customers who have opted out of marketing will not get them. If that happens, tell the client before using it. The safe choice is to keep the order confirmation without the last two parts.
 
 When sending, add the document to the components. Check the exact field names in the MSG91 dashboard:
 
@@ -93,14 +118,15 @@ When sending, add the document to the components. Check the exact field names in
 - A PDF or WhatsApp failure must **never** undo or delay the order confirmation.
 - If the PDF cannot be created, retry. After the last attempt, send the old text-only template and record the error so the team can send the invoice by hand.
 - One order gets one message, even after a double click, a repeated webhook or a retry.
-- Manual and international orders still get no automatic message, unless the client asks.
+- Manual orders now get this message too ([ORDER_ACTIONS_BACKEND.md](./ORDER_ACTIONS_BACKEND.md) §6). International orders still get no automatic message.
+- Nothing is sent for a cancelled order, including resends.
 - This applies to PhonePe and UPI orders alike.
 
 ## 5. Endpoints
 
 | Endpoint | Returns |
 |---|---|
-| `GET /api/admin/orders/:id/invoice` | The saved PDF (`application/pdf`), created if missing. `409` if the order is unpaid. |
+| `GET /api/admin/orders/:id/invoice` | The saved PDF (`application/pdf`), created if missing. `409` if the order is unpaid or cancelled. |
 | `GET /api/admin/orders/:id` | Add `invoiceCreatedAt`, and `attachment: "Invoice_….pdf"` inside `whatsappConfirmation` |
 
 Admin login required. Do not add a public invoice link.

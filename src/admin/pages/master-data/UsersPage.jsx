@@ -83,7 +83,7 @@ export default function UsersPage() {
               event.stopPropagation();
               openEdit(row);
             }}
-            className="focus-ring rounded-sm px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-olive-800 uppercase hover:bg-olive-100"
+            className="row-btn row-btn-amber focus-ring"
           >
             Edit
           </button>
@@ -93,7 +93,7 @@ export default function UsersPage() {
               event.stopPropagation();
               setDeleteTarget(row);
             }}
-            className="focus-ring rounded-sm px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-terracotta-600 uppercase hover:bg-terracotta-500/10"
+            className="row-btn row-btn-red focus-ring"
           >
             Delete
           </button>

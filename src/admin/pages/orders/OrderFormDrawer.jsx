@@ -279,7 +279,7 @@ export default function OrderFormDrawer({
             <span className="font-medium">completed</span> with payment{" "}
             <span className="font-medium">COMPLETED</span> and{" "}
             <span className="font-medium">manual_entry: true</span>. Amount is
-            counted in revenue. GST split follows customer state (Karnataka =
+            counted in revenue, and the customer gets the WhatsApp confirmation. GST split follows customer state (Karnataka =
             CGST+SGST, other states = IGST).
           </p>
         </div>

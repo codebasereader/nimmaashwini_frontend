@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Mail, MapPin, Phone } from "lucide-react";
 import HashScrollLink from "../HashScrollLink";
@@ -65,8 +65,8 @@ const CONTACT_ITEMS = [
   },
   {
     label: "Email",
-    value: "hello@ashwinibynatural.com",
-    href: "mailto:hello@ashwinibynatural.com",
+    value: "ashwininaturalproducts@gmail.com",
+    href: "mailto:ashwininaturalproducts@gmail.com",
     icon: Mail,
   },
   {
@@ -127,7 +127,13 @@ function ContactCard({ item }) {
         {item.label}
       </span>
       <span className="text-body-sm font-medium leading-snug text-brown-800">
-        {item.value}
+        {/* A long email may only break before the @. */}
+        {item.value.split(/(?=@)/).map((part, index) => (
+          <Fragment key={part}>
+            {index > 0 ? <wbr /> : null}
+            {part}
+          </Fragment>
+        ))}
       </span>
     </>
   );

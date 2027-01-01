@@ -6,6 +6,8 @@ Schema for **creating customer orders from the admin panel** (offline / walk-in 
 **Status:** Proposed — frontend implemented against this contract  
 **Related:** [ADMIN_ORDERS_API.md](./ADMIN_ORDERS_API.md), [ORDER_CHECKOUT_SCHEMA.md](./ORDER_CHECKOUT_SCHEMA.md), [INSIGHTS_SCHEMA.md](./INSIGHTS_SCHEMA.md), **[GST_PLACE_OF_SUPPLY_SCHEMA.md](./GST_PLACE_OF_SUPPLY_SCHEMA.md)** (CGST+SGST vs IGST), **[INVOICE_NUMBER_SCHEMA.md](./INVOICE_NUMBER_SCHEMA.md)** (shared `orderNumber` / invoice sequence)
 
+> **Changed (1 Jan 2027):** manual orders now send the WhatsApp confirmation and can be cancelled or deleted. See [ORDER_ACTIONS_BACKEND.md](./ORDER_ACTIONS_BACKEND.md).
+
 ---
 
 ## Summary

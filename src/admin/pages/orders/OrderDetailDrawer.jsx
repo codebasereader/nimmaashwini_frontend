@@ -2,9 +2,8 @@ import AdminDrawer from "../../components/AdminDrawer";
 import { StatusPill } from "../../components/AdminDataTable";
 import { AdminSelect } from "../../components/AdminFormFields";
 import { TAX_TYPE_IGST } from "../../../lib/gst";
-import { getOrderNumber } from "../../../lib/order";
-import { UPI_ENABLED } from "../../../lib/upiPayment";
-import InvoiceButton from "../../components/InvoiceButton";
+import { getOrderNumber, isCancelledOrder } from "../../../lib/order";
+import OrderActionButtons from "../../components/OrderActionButtons";
 import { formatINR } from "./orderMath";
 import WhatsAppConfirmationSection from "./WhatsAppConfirmationSection";
 
@@ -73,6 +72,7 @@ export default function OrderDetailDrawer({
   statusValue,
   onStatusChange,
   onSaveStatus,
+  onAction,
   saving = false,
   mutationError = null,
   nested = false,
@@ -158,7 +158,10 @@ export default function OrderDetailDrawer({
             <DetailRow
               label="Order Number"
               value={
-                getOrderNumber(order) || "Not issued (payment not completed)"
+                getOrderNumber(order) ||
+                (isCancelledOrder(order)
+                  ? `Cancelled${order.cancelledOrderNumber ? ` (was ${order.cancelledOrderNumber})` : ""}`
+                  : "Not issued (payment not completed)")
               }
             />
             <DetailRow
@@ -182,8 +185,15 @@ export default function OrderDetailDrawer({
             />
           </div>
 
-          {UPI_ENABLED && getOrderNumber(order) ? (
-            <InvoiceButton orders={[order]} />
+          {onAction ? (
+            <div className="flex flex-wrap gap-2">
+              <OrderActionButtons
+                order={order}
+                onAction={onAction}
+                actions={["label", "invoice", "resend", "phone", "cancel", "delete"]}
+                large
+              />
+            </div>
           ) : null}
 
           {!readOnly && (
@@ -213,7 +223,6 @@ export default function OrderDetailDrawer({
           <WhatsAppConfirmationSection
             key={order.id || order._id}
             order={order}
-            readOnly={readOnly}
           />
 
           <Section title="Customer">

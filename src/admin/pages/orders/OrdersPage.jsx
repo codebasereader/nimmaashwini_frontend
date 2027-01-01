@@ -8,6 +8,7 @@ import {
   editAdminOrderStatus,
   loadAdminOrderById,
   loadAdminOrders,
+  refreshAdminOrder,
 } from "../../../store/slices/adminOrdersSlice";
 import { iconProps } from "../../../lib/icons";
 import { getOrderNumber } from "../../../lib/order";
@@ -16,9 +17,11 @@ import { exportAdminOrders } from "../../../lib/orderExport";
 import AdminDataTable, { StatusPill } from "../../components/AdminDataTable";
 import AdminPagination from "../../components/AdminPagination";
 import { AdminInput, AdminSelect } from "../../components/AdminFormFields";
-import ConfirmDialog from "../../components/ConfirmDialog";
 import DateRangeFilter from "../../components/DateRangeFilter";
+import DemoDataNote from "../../components/DemoDataNote";
 import InvoiceButton from "../../components/InvoiceButton";
+import OrderActionButtons from "../../components/OrderActionButtons";
+import OrderActionDialogs from "../../components/OrderActionDialogs";
 import OrderDetailDrawer from "./OrderDetailDrawer";
 import OrderFormDrawer from "./OrderFormDrawer";
 import OrderLabelModal from "./OrderLabelModal";
@@ -129,7 +132,7 @@ export default function OrdersPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [editingStatus, setEditingStatus] = useState("pending");
-  const [pendingStatus, setPendingStatus] = useState(null);
+  const [orderAction, setOrderAction] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(null);
   // Selection survives page changes and filters, keyed by order id.
@@ -210,7 +213,6 @@ export default function OrdersPage() {
 
   const closeDrawer = () => {
     setDrawerOpen(false);
-    setPendingStatus(null);
     dispatch(clearAdminOrderDetail());
   };
 
@@ -289,7 +291,7 @@ export default function OrdersPage() {
     const currentStatus = String(selected.status || "").toLowerCase();
     if (editingStatus === currentStatus) return;
     if (editingStatus === "cancelled") {
-      setPendingStatus("cancelled");
+      setOrderAction({ type: "cancel", order: selected });
       return;
     }
     await submitStatusChange(editingStatus);
@@ -302,7 +304,30 @@ export default function OrdersPage() {
     );
     if (action.meta.requestStatus === "fulfilled") {
       dispatch(loadAdminOrders(listParams));
-      setPendingStatus(null);
+      dispatch(refreshAdminOrder(selected.id));
+    }
+  };
+
+  const handleAction = (type, order) => {
+    if (type === "view") openDetail(order);
+    else if (type === "label") openLabels([order]);
+    else setOrderAction({ type, order });
+  };
+
+  const handleActionDone = (type, order) => {
+    dispatch(loadAdminOrders(listParams));
+    // Its saved copy is out of date, so don't keep it ticked.
+    setSelectedOrders((prev) => {
+      const next = { ...prev };
+      delete next[order.id];
+      return next;
+    });
+    if (!drawerOpen) return;
+    if (type === "delete") {
+      closeDrawer();
+    } else {
+      dispatch(refreshAdminOrder(order.id));
+      if (type === "cancel") setEditingStatus("cancelled");
     }
   };
 
@@ -347,10 +372,15 @@ export default function OrdersPage() {
       key: "orderNumber",
       label: "Order #",
       render: (row) => (
-        <span className="font-medium text-brown-900">
+        <span className="font-medium whitespace-nowrap text-brown-900">
           {getOrderNumber(row) || "—"}
+          {row.cancelledOrderNumber && !getOrderNumber(row) ? (
+            <span className="block text-xs font-normal text-brown-500">
+              was {row.cancelledOrderNumber}
+            </span>
+          ) : null}
           {(row.manual_entry || row.manualEntry) && (
-            <span className="ml-2 inline-flex rounded-full bg-olive-100 px-1.5 py-0.5 text-[0.55rem] font-semibold tracking-wider text-olive-800 uppercase">
+            <span className="mt-1 flex w-max rounded-full bg-violet-100 px-1.5 py-0.5 text-[0.6rem] font-semibold tracking-wider text-violet-800 uppercase">
               Manual
             </span>
           )}
@@ -360,12 +390,16 @@ export default function OrdersPage() {
     {
       key: "customer",
       label: "Customer",
-      render: (row) => row.customer?.name || "—",
-    },
-    {
-      key: "phone",
-      label: "Phone",
-      render: (row) => row.customer?.contactNumber || "—",
+      render: (row) => (
+        <>
+          <span className="block font-medium text-brown-900">
+            {row.customer?.name || "—"}
+          </span>
+          <span className="whitespace-nowrap text-brown-600">
+            {row.customer?.contactNumber}
+          </span>
+        </>
+      ),
     },
     {
       key: "subtotal",
@@ -393,43 +427,12 @@ export default function OrdersPage() {
       label: "Actions",
       align: "right",
       render: (row) => (
-        <div className="flex items-center justify-end gap-1 whitespace-nowrap">
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              openDetail(row);
-            }}
-            className="focus-ring rounded-sm px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-olive-800 uppercase hover:bg-olive-100"
-          >
-            View
-          </button>
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              dispatch(clearAdminOrderErrors());
-              openDetail(row);
-            }}
-            className="focus-ring rounded-sm px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-brown-700 uppercase hover:bg-cream-200"
-          >
-            Edit Status
-          </button>
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              openLabels([row]);
-            }}
-            className="focus-ring inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-terracotta-600 uppercase hover:bg-cream-200"
-          >
-            <Printer {...iconProps(13)} className="shrink-0" />
-            Label
-          </button>
-          {/* Invoice details come from the demo server until the backend has them. */}
-          {UPI_ENABLED && getOrderNumber(row) ? (
-            <InvoiceButton orders={[row]} compact />
-          ) : null}
+        <div className="ml-auto flex w-max max-w-[17rem] flex-wrap justify-end gap-1.5">
+          <OrderActionButtons
+            order={row}
+            onAction={handleAction}
+            actions={["view", "label", "invoice", "resend", "cancel", "delete"]}
+          />
         </div>
       ),
     },
@@ -458,7 +461,7 @@ export default function OrdersPage() {
               <button
                 type="button"
                 onClick={() => openLabels(Object.values(selectedOrders))}
-                className="btn btn-secondary shrink-0 px-4 py-2.5 text-[0.68rem]"
+                className="row-btn row-btn-violet row-btn-lg focus-ring"
               >
                 <Printer {...iconProps(16)} />
                 Print Labels ({selectedCount})
@@ -472,7 +475,7 @@ export default function OrdersPage() {
             type="button"
             onClick={handleExport}
             disabled={exporting}
-            className="btn btn-secondary shrink-0 px-4 py-2.5 text-[0.68rem] disabled:opacity-50"
+            className="row-btn row-btn-blue row-btn-lg focus-ring"
           >
             <FileSpreadsheet {...iconProps(16)} />
             {exporting ? "Preparing…" : "Export Excel"}
@@ -487,6 +490,8 @@ export default function OrdersPage() {
           </button>
         </div>
       </div>
+
+      <DemoDataNote />
 
       {exportError && (
         <div className="mb-4 rounded-lg border border-terracotta-400/40 bg-terracotta-500/10 px-4 py-3 text-body-sm text-terracotta-600">
@@ -616,6 +621,7 @@ export default function OrdersPage() {
         statusValue={editingStatus}
         onStatusChange={setEditingStatus}
         onSaveStatus={handleSaveStatus}
+        onAction={handleAction}
         saving={mutationStatus === "loading"}
         mutationError={mutationError}
       />
@@ -634,14 +640,10 @@ export default function OrdersPage() {
         error={mutationError}
       />
 
-      <ConfirmDialog
-        open={pendingStatus === "cancelled"}
-        title="Cancel this order?"
-        message="Cancelled orders should not be counted in revenue. Are you sure you want to mark this order as cancelled?"
-        confirmLabel="Yes, Cancel Order"
-        onConfirm={() => submitStatusChange("cancelled")}
-        onCancel={() => setPendingStatus(null)}
-        loading={mutationStatus === "loading"}
+      <OrderActionDialogs
+        action={orderAction}
+        onClose={() => setOrderAction(null)}
+        onDone={handleActionDone}
       />
     </>
   );

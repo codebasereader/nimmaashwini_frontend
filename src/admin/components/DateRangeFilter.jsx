@@ -19,7 +19,7 @@ export default function DateRangeFilter({
     <div
       className={`flex flex-wrap items-center gap-2 ${className}`}
     >
-      <div className="flex items-center gap-2 rounded-md border border-cream-300 bg-white px-2.5 py-1.5">
+      <div className="flex max-w-full flex-wrap items-center gap-2 rounded-md border border-cream-300 bg-white px-2.5 py-1.5">
         <CalendarRange
           {...iconProps(16)}
           className="shrink-0 text-brown-400"

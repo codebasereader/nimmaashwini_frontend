@@ -9,11 +9,14 @@ import {
   loadUpiOrderById,
   loadUpiOrders,
   rejectUpiPayment,
+  upiOrderChanged,
 } from "../../../store/slices/upiOrdersSlice";
 import AdminDataTable from "../../components/AdminDataTable";
 import { AdminInput, AdminSelect } from "../../components/AdminFormFields";
 import AdminTabs from "../../components/AdminTabs";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import OrderActionDialogs from "../../components/OrderActionDialogs";
+import OrderLabelModal from "../orders/OrderLabelModal";
 import { formatINR } from "../orders/orderMath";
 import UpiPaymentDrawer from "./UpiPaymentDrawer";
 import UpiStatusPill from "./UpiStatusPill";
@@ -28,6 +31,7 @@ const TABS = [
   },
   { id: "confirmed", label: "Confirmed", empty: "No confirmed payments yet." },
   { id: "rejected", label: "Rejected", empty: "No rejected payments." },
+  { id: "cancelled", label: "Cancelled", empty: "No cancelled orders." },
 ];
 
 const onlyDigits = (value) => String(value || "").replace(/\D/g, "");
@@ -38,6 +42,8 @@ const SEARCH_FIELDS = [
     label: "Phone number",
     // Last 10 digits only, so "+91 98765 43210" finds "9876543210".
     matches: (row, query) => {
+      // A reference like NAQNCGE4 must not match every phone with a 4 in it.
+      if (!/^[+\d\s-]+$/.test(query)) return false;
       const digits = onlyDigits(query).slice(-10);
       return (
         digits !== "" &&
@@ -50,7 +56,9 @@ const SEARCH_FIELDS = [
   {
     id: "orderNumber",
     label: "Order number",
-    matches: (row, query) => includesText(row.orderNumber, query),
+    matches: (row, query) =>
+      includesText(row.orderNumber, query) ||
+      includesText(row.cancelledOrderNumber, query),
   },
   {
     id: "reference",
@@ -117,7 +125,7 @@ const columns = [
       <button
         type="button"
         aria-label={`Open payment ${row.reference}`}
-        className="focus-ring rounded-sm px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-olive-800 uppercase hover:bg-olive-100"
+        className="row-btn row-btn-blue focus-ring"
       >
         Open
       </button>
@@ -142,6 +150,8 @@ export default function UpiPaymentsPage() {
   const [searchInput, setSearchInput] = useState("");
   const [openId, setOpenId] = useState(null);
   const [asking, setAsking] = useState(false);
+  const [orderAction, setOrderAction] = useState(null);
+  const [label, setLabel] = useState(null);
 
   useEffect(() => {
     dispatch(loadUpiOrders());
@@ -172,6 +182,11 @@ export default function UpiPaymentsPage() {
   const handleConfirm = async () => {
     await dispatch(confirmUpiPayment(openId));
     setAsking(false);
+  };
+
+  const handleAction = (type, order) => {
+    if (type === "label") setLabel({ orders: [order], printDate: new Date() });
+    else setOrderAction({ type, order });
   };
 
   const handleReject = async (reason) => {
@@ -284,13 +299,28 @@ export default function UpiPaymentsPage() {
         mutationError={mutationError}
         onConfirm={() => setAsking(true)}
         onReject={handleReject}
+        onAction={handleAction}
+      />
+
+      <OrderActionDialogs
+        action={orderAction}
+        onClose={() => setOrderAction(null)}
+        onDone={(_, order, changes) =>
+          dispatch(upiOrderChanged({ id: order.id, changes }))
+        }
+      />
+
+      <OrderLabelModal
+        orders={label?.orders}
+        printDate={label?.printDate}
+        onClose={() => setLabel(null)}
       />
 
       <ConfirmDialog
         open={asking}
         tone="primary"
         title={`Is ${formatINR(selected?.totalAmount)} in your bank account?`}
-        message="Screenshots can be faked, so check your bank or UPI app first. Confirming gives the order its number and sends the customer a WhatsApp message with the invoice. It can't be undone."
+        message="Screenshots can be faked, so check your bank or UPI app first. Confirming gives the order its number and sends the customer a WhatsApp message with the invoice."
         confirmLabel="Yes, Confirm"
         loadingLabel="Confirming…"
         onConfirm={handleConfirm}

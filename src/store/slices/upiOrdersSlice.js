@@ -68,6 +68,11 @@ const upiOrdersSlice = createSlice({
     mutationError: null,
   },
   reducers: {
+    upiOrderChanged(state, { payload: { id, changes } }) {
+      const apply = (order) => (order?.id === id ? { ...order, ...changes } : order);
+      state.items = state.items.map(apply);
+      state.selected = apply(state.selected);
+    },
     clearUpiOrderDetail(state) {
       state.selected = null;
       state.detailStatus = "idle";
@@ -112,5 +117,5 @@ const upiOrdersSlice = createSlice({
   },
 });
 
-export const { clearUpiOrderDetail } = upiOrdersSlice.actions;
+export const { clearUpiOrderDetail, upiOrderChanged } = upiOrdersSlice.actions;
 export default upiOrdersSlice.reducer;

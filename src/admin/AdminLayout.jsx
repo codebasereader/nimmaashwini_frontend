@@ -10,13 +10,17 @@ import {
 } from "./components/AdminNav";
 
 export default function AdminLayout() {
-  const { collapsed, toggle } = useAdminSidebarCollapsed();
+  const { collapsed, toggle, closeOnPhone } = useAdminSidebarCollapsed();
   useAdminTypography();
 
   return (
     <div className="min-h-screen bg-cream-100">
       <Seo title="Admin" noindex />
-      <AdminSidebar collapsed={collapsed} onToggle={toggle} />
+      <AdminSidebar
+        collapsed={collapsed}
+        onToggle={toggle}
+        onNavigate={closeOnPhone}
+      />
       <div
         className={`min-h-screen transition-[padding] duration-200 ease-out ${
           collapsed ? CONTENT_COLLAPSED_PL : CONTENT_EXPANDED_PL

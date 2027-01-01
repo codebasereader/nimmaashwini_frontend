@@ -6,6 +6,8 @@
 **Related:** [PAYMENT_CONFIRMATION_SCHEMA.md](./PAYMENT_CONFIRMATION_SCHEMA.md), [BACKEND_ORDER_CONCURRENCY_AND_SCALING.md](./BACKEND_ORDER_CONCURRENCY_AND_SCALING.md) (§5.5 exactly-once notifications)
 
 > **Invoice attachment added (1 Jan 2027):** the message must now carry the invoice PDF, which needs a **new approved template**. See [INVOICE_AND_WHATSAPP_BACKEND.md](./INVOICE_AND_WHATSAPP_BACKEND.md). Everything else below still applies.
+>
+> **Also changed (1 Jan 2027):** the new template ends with the WhatsApp Channel message, and manual orders now get the confirmation. See [ORDER_ACTIONS_BACKEND.md](./ORDER_ACTIONS_BACKEND.md) §5 and §6.
 
 ---
 
@@ -13,7 +15,7 @@
 
 1. Send **exactly one** message per order, **only** after payment is confirmed (`paymentStatus = COMPLETED`).
 2. Never send for: failed / pending / cancelled payments, international orders (they go through WhatsApp manually), or any other event.
-3. **Manual orders** entered by admin (`manual_entry = true`): do **not** send automatically (the team already spoke to the customer). Keep a config flag `WHATSAPP_CONFIRM_MANUAL_ORDERS=false`.
+3. **Manual orders** entered by admin (`manual_entry = true`): send automatically when the order is saved, because it is already paid. Config flag: `WHATSAPP_CONFIRM_MANUAL_ORDERS=true`.
 4. A WhatsApp failure must **never** fail, delay or roll back the order or the payment redirect. Send asynchronously.
 5. Duplicates are impossible by design (see §3).
 
@@ -149,7 +151,7 @@ Use the MSG91 WhatsApp "send template" (bulk/outbound) API with the template nam
 | `MSG91_TEMPLATE_LANGUAGE` | `en` |
 | `DELIVERY_ESTIMATE_TEXT` | `5–7 working days` |
 | `WHATSAPP_CONFIRM_ENABLED` | Kill switch (`true`/`false`) |
-| `WHATSAPP_CONFIRM_MANUAL_ORDERS` | default `false` |
+| `WHATSAPP_CONFIRM_MANUAL_ORDERS` | `true` |
 
 ---
 
@@ -170,7 +172,7 @@ If MSG91 provides a delivery webhook, add `POST /api/webhooks/msg91-whatsapp` to
 
 ## 9. Admin visibility (small)
 
-Add `whatsappConfirmation: { status, sentAt, lastError }` to the admin order detail response (`GET /api/admin/orders/:id`), so the team can see whether the customer got the message. A "Resend" action is optional; if built, it must be admin-only and logged.
+Add `whatsappConfirmation: { status, sentAt, lastError }` to the admin order detail response (`GET /api/admin/orders/:id`), so the team can see whether the customer got the message. Resend is needed for every paid order; see [ORDER_ACTIONS_BACKEND.md](./ORDER_ACTIONS_BACKEND.md) §5.
 
 ---
 
@@ -180,7 +182,7 @@ Add `whatsappConfirmation: { status, sentAt, lastError }` to the admin order det
 - [ ] One message sent for a normal paid website order.
 - [ ] Callback + status poll + retry all arriving for one order → still exactly one message.
 - [ ] Failed / pending / cancelled payment → no message.
-- [ ] International and manual orders → no message.
+- [ ] International orders → no message. Manual orders → one message.
 - [ ] Order and redirect still succeed when MSG91 is down or the number is invalid.
 - [ ] Variables contain no newlines/tabs; long item lists are truncated; no empty variable.
 - [ ] `WHATSAPP_CONFIRM_ENABLED=false` stops all sending without a deploy.

@@ -76,8 +76,13 @@ export async function apiRequest(path, options = {}) {
  * Returns { blob, filename }. Caller should save the blob (e.g. file-saver).
  */
 export async function apiDownload(path, options = {}) {
-  const { token, headers: customHeaders, fallbackFilename = "download", ...fetchOptions } =
-    options;
+  const {
+    token,
+    baseUrl,
+    headers: customHeaders,
+    fallbackFilename = "download",
+    ...fetchOptions
+  } = options;
 
   const headers = {
     ...customHeaders,
@@ -87,7 +92,7 @@ export async function apiDownload(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(buildApiUrl(path), {
+  const response = await fetch(buildApiUrl(path, baseUrl), {
     ...fetchOptions,
     headers,
   });

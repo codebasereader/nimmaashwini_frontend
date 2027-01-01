@@ -2,6 +2,13 @@ import { Buffer } from "node:buffer";
 import { randomInt, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import {
+  assignOrderNumber,
+  createConfirmation,
+  createOrderHandlers,
+  createViewerCounter,
+  HttpError,
+} from "./demoOrders.js";
 
 /**
  * Stand-in backend for the UPI payment demo. Runs only inside `npm run dev` and
@@ -25,12 +32,6 @@ const DEFAULT_SETTINGS = {
   },
 };
 
-class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -62,7 +63,7 @@ function createStore(directory) {
 
   return {
     read() {
-      if (!fs.existsSync(file)) return { nextNumber: 1001, orders: [] };
+      if (!fs.existsSync(file)) return { orders: [] };
       return JSON.parse(fs.readFileSync(file, "utf8"));
     },
     write(data) {
@@ -105,42 +106,6 @@ function toPublicOrder(order) {
   };
 }
 
-function buildWhatsAppMessage(order) {
-  const customer = order.customer;
-  const items = order.items
-    .map(
-      (item) =>
-        `${item.name}${item.variantLabel ? ` (${item.variantLabel})` : ""} × ${item.quantity}`,
-    )
-    .join(", ");
-  const address = [
-    customer.address,
-    customer.landmark,
-    customer.city,
-    `${customer.state} - ${customer.pincode}`,
-  ]
-    .filter(Boolean)
-    .join(", ")
-    .replace(/\s+/g, " ");
-
-  // Same wording as the approved template in docs/WHATSAPP_ORDER_CONFIRMATION_SCHEMA.md
-  return [
-    `Hello ${customer.name}, your order is confirmed! 🎉`,
-    "",
-    "Thank you for shopping with Ashwini Natural Products. Here is your order summary:",
-    "",
-    `Order No: ${order.orderNumber}`,
-    `Items: ${items}`,
-    `Amount Paid: ₹${order.totalAmount.toLocaleString("en-IN")}`,
-    `Delivery Address: ${address}`,
-    "Expected Delivery: 5–7 working days",
-    "",
-    "Our team is carefully packing your products. Please keep your phone reachable for the delivery partner's call.",
-    "",
-    "For any help, contact us on whatsapp : +91 6363250586.",
-  ].join("\n");
-}
-
 function createReference(orders) {
   for (;;) {
     const code = Array.from(
@@ -149,6 +114,12 @@ function createReference(orders) {
     ).join("");
     const reference = `NA${code}`;
     if (!orders.some((order) => order.reference === reference)) return reference;
+  }
+}
+
+function assertOpen(order) {
+  if (["confirmed", "cancelled"].includes(order.status)) {
+    throw new HttpError(409, `This order is already ${order.status}.`);
   }
 }
 
@@ -206,9 +177,7 @@ function createHandlers(store) {
     /** The customer opened WhatsApp to send the payment screenshot there. */
     markProofSent(id) {
       const order = update(id, (current) => {
-        if (current.status === "confirmed") {
-          throw new HttpError(409, "This payment is already confirmed.");
-        }
+        assertOpen(current);
         current.proofMethod = "whatsapp";
         current.status = "under_review";
         current.rejectionReason = "";
@@ -217,7 +186,12 @@ function createHandlers(store) {
       return toPublicOrder(order);
     },
 
-    list: () => ({ items: store.read().orders }),
+    // The same file also holds website and manual orders.
+    list: () => ({
+      items: store
+        .read()
+        .orders.filter((order) => order.paymentMethod === "upi_manual"),
+    }),
 
     detail: find,
 
@@ -264,20 +238,13 @@ function createHandlers(store) {
 
     confirm(id) {
       const order = update(id, (current, data) => {
-        if (current.status === "confirmed") {
-          throw new HttpError(409, "This payment is already confirmed.");
-        }
+        assertOpen(current);
         current.status = "confirmed";
         current.paymentStatus = "COMPLETED";
-        current.orderNumber = `DEMO-${data.nextNumber}`;
+        assignOrderNumber(current, data);
         current.paidAt = new Date().toISOString();
         current.rejectionReason = "";
-        data.nextNumber += 1;
-        current.whatsappConfirmation = {
-          status: "DEMO",
-          message: buildWhatsAppMessage(current),
-          attachment: `Invoice_${current.orderNumber}.pdf`,
-        };
+        current.whatsappConfirmation = createConfirmation(current);
       });
       return order;
     },
@@ -286,15 +253,48 @@ function createHandlers(store) {
       const reason = String(body.reason || "").trim();
       if (!reason) throw new HttpError(400, "Enter a reason.");
       const order = update(id, (current) => {
-        if (current.status === "confirmed") {
-          throw new HttpError(409, "This payment is already confirmed.");
-        }
+        assertOpen(current);
         current.status = "rejected";
         current.rejectionReason = reason;
       });
       return order;
     },
   };
+}
+
+function routeOrders(orders, method, pathname, body, query) {
+  const [, resource, id, action] =
+    pathname.match(
+      /^\/admin\/(orders|customers|invoice-settings)(?:\/([\w-]+))?(?:\/([\w/-]+))?$/,
+    ) || [];
+  switch (`${method} ${resource}${id ? "/:id" : ""}${action ? `/${action}` : ""}`) {
+    case "GET orders":
+      return orders.list(query);
+    case "POST orders":
+      return orders.createManual(body);
+    case "GET orders/:id":
+      return orders.detail(id);
+    case "DELETE orders/:id":
+      return orders.remove(id);
+    case "PUT orders/:id/status":
+      return orders.setStatus(id, body);
+    case "PUT orders/:id/phone":
+      return orders.setPhone(id, body);
+    case "POST orders/:id/whatsapp-confirmation/resend":
+      return orders.resend(id);
+    case "GET customers":
+      return orders.listCustomers(query);
+    case "GET customers/:id":
+      return orders.customer(id);
+    case "PUT customers/:id/phone":
+      return orders.setCustomerPhone(id, body);
+    case "GET invoice-settings":
+      return orders.invoiceSettings();
+    case "PUT invoice-settings":
+      return orders.saveInvoiceSettings(body);
+    default:
+      throw new HttpError(404, "Not found.");
+  }
 }
 
 function route(handlers, method, pathname, body) {
@@ -336,23 +336,31 @@ export default function upiDemoServer() {
     name: "upi-demo-server",
     apply: "serve",
     configureServer(server) {
-      const handlers = createHandlers(
-        createStore(path.join(server.config.root, ".upi-demo")),
-      );
+      const store = createStore(path.join(server.config.root, ".upi-demo"));
+      const handlers = createHandlers(store);
+      const orders = createOrderHandlers(store);
+      const countViewer = createViewerCounter();
 
       server.middlewares.use(BASE, async (req, res) => {
         let status = 200;
         let payload;
         try {
-          const { pathname } = new URL(req.url, "http://localhost");
+          const { pathname, searchParams } = new URL(req.url, "http://localhost");
           const body = ["POST", "PUT"].includes(req.method) ? await readBody(req) : {};
           if (pathname.startsWith("/admin/") && !req.headers.authorization) {
             throw new HttpError(401, "Please log in.");
           }
-          payload = {
-            success: true,
-            data: route(handlers, req.method, pathname, body),
-          };
+          const [, slug] = pathname.match(/^\/product-viewers\/([\w-]+)$/) || [];
+          let data;
+          if (slug && req.method === "POST") {
+            data = countViewer(slug, body.visitorId);
+          } else if (/^\/admin\/(orders|customers|invoice-settings)/.test(pathname)) {
+            const query = Object.fromEntries(searchParams);
+            data = routeOrders(orders, req.method, pathname, body, query);
+          } else {
+            data = route(handlers, req.method, pathname, body);
+          }
+          payload = { success: true, data };
         } catch (error) {
           status = error.status || 500;
           payload = { success: false, message: error.message };

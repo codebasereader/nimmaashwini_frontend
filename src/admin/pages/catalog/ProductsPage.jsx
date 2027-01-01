@@ -256,21 +256,21 @@ export default function ProductsPage() {
                     <button
                       type="button"
                       onClick={() => openView(product)}
-                      className="focus-ring rounded-sm px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-brown-600 uppercase transition-colors hover:bg-cream-200"
+                      className="row-btn row-btn-blue focus-ring"
                     >
                       View
                     </button>
                     <button
                       type="button"
                       onClick={() => openEdit(product)}
-                      className="focus-ring rounded-sm px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-olive-800 uppercase transition-colors hover:bg-olive-100"
+                      className="row-btn row-btn-amber focus-ring"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(product)}
-                      className="focus-ring rounded-sm px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-terracotta-600 uppercase transition-colors hover:bg-terracotta-500/10"
+                      className="row-btn row-btn-red focus-ring"
                     >
                       Delete
                     </button>

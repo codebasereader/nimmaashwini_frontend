@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import AboutUs from "../components/sections/AboutUs";
+import ChannelMarquee from "../components/sections/ChannelMarquee";
 import Hero from "../components/sections/Hero";
 import Products from "../components/sections/Products";
 import Process from "../components/sections/Process";
@@ -46,6 +47,7 @@ export default function HomePage() {
     <>
       <Seo path="/" jsonLd={HOME_JSON_LD} />
       <Hero />
+      <ChannelMarquee />
       <AboutUs />
       <Products />
       <Reviews />
