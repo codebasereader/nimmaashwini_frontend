@@ -74,7 +74,7 @@ All use the normal `{ success, message, data, errors }` envelope.
 | `GET /api/admin/payment-settings` | — | Settings below |
 | `PUT /api/admin/payment-settings` | Settings below | Saved settings |
 
-The demo screen loads the full list and has no pages. Before launch, add `status`, `page` and `limit` plus a count for each status, and tell the frontend team so the screen can use them. Search must match the reference, phone, name and order number.
+The demo screen loads the full list and has no pages. Before launch, add `status`, `fromDate`, `toDate` (order date, IST, both included, optional), `page` and `limit` plus a count for each status, and tell the frontend team so the screen can use them. Search must match the reference, phone, name and order number.
 
 ### Payment settings
 

@@ -1,4 +1,4 @@
-import { RefreshCw, Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { iconProps } from "../../../lib/icons";
@@ -14,25 +14,59 @@ import {
 import AdminDataTable from "../../components/AdminDataTable";
 import { AdminInput, AdminSelect } from "../../components/AdminFormFields";
 import AdminTabs from "../../components/AdminTabs";
+import DatePresetButtons from "../../components/DatePresetButtons";
+import DateRangeFilter from "../../components/DateRangeFilter";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import OrderActionDialogs from "../../components/OrderActionDialogs";
+import RefreshButton from "../../components/RefreshButton";
+import { ALL_DATES, DATE_PRESETS } from "../../lib/datePresets";
 import OrderLabelModal from "../orders/OrderLabelModal";
 import { formatINR } from "../orders/orderMath";
 import UpiPaymentDrawer from "./UpiPaymentDrawer";
 import UpiStatusPill from "./UpiStatusPill";
 
 const TABS = [
-  { id: "all", label: "All", empty: "No UPI payments yet." },
-  { id: "under_review", label: "To Verify", empty: "No payments to verify." },
+  { id: "all", label: "All", tone: "row-btn-blue", empty: "No UPI payments yet." },
+  {
+    id: "under_review",
+    label: "To Verify",
+    tone: "row-btn-amber",
+    empty: "No payments to verify.",
+  },
   {
     id: "awaiting_payment",
     label: "Not Sent Yet",
+    tone: "row-btn-violet",
     empty: "No orders waiting for a WhatsApp screenshot.",
   },
-  { id: "confirmed", label: "Confirmed", empty: "No confirmed payments yet." },
-  { id: "rejected", label: "Rejected", empty: "No rejected payments." },
-  { id: "cancelled", label: "Cancelled", empty: "No cancelled orders." },
+  {
+    id: "confirmed",
+    label: "Confirmed",
+    tone: "row-btn-green",
+    empty: "No confirmed payments yet.",
+  },
+  {
+    id: "rejected",
+    label: "Rejected",
+    tone: "row-btn-orange",
+    empty: "No rejected payments.",
+  },
+  {
+    id: "cancelled",
+    label: "Cancelled",
+    tone: "row-btn-red",
+    empty: "No cancelled orders.",
+  },
 ];
+
+const UPI_DATE_PRESETS = [ALL_DATES, ...DATE_PRESETS];
+
+/** An empty start or end date means no limit on that side. */
+function isInRange(row, { fromDate, toDate }) {
+  // en-CA gives YYYY-MM-DD, in the admin's own time zone.
+  const day = new Date(row.createdAt).toLocaleDateString("en-CA");
+  return (!fromDate || day >= fromDate) && (!toDate || day <= toDate);
+}
 
 const onlyDigits = (value) => String(value || "").replace(/\D/g, "");
 
@@ -148,6 +182,9 @@ export default function UpiPaymentsPage() {
   const [tab, setTab] = useState("under_review");
   const [searchField, setSearchField] = useState("all");
   const [searchInput, setSearchInput] = useState("");
+  // All dates by default, so an old unpaid order is never hidden.
+  const [range, setRange] = useState(ALL_DATES.getRange);
+  const [activePreset, setActivePreset] = useState(ALL_DATES.key);
   const [openId, setOpenId] = useState(null);
   const [asking, setAsking] = useState(false);
   const [orderAction, setOrderAction] = useState(null);
@@ -160,14 +197,23 @@ export default function UpiPaymentsPage() {
   const saving = mutationStatus === "loading";
   const activeTab = TABS.find((entry) => entry.id === tab);
   const query = searchInput.trim();
-  const found = items.filter((item) => matchesSearch(item, searchField, query));
+  const found = items.filter(
+    (item) =>
+      isInRange(item, range) && matchesSearch(item, searchField, query),
+  );
   const inTab = (tabId) =>
     tabId === "all" ? found : found.filter((item) => item.status === tabId);
   const rows = inTab(tab);
   const tabs = TABS.map((entry) => ({
     id: entry.id,
+    tone: entry.tone,
     label: `${entry.label} (${inTab(entry.id).length})`,
   }));
+
+  const changeDate = (field) => (date) => {
+    setRange((prev) => ({ ...prev, [field]: date }));
+    setActivePreset(null);
+  };
 
   const openPayment = (row) => {
     setOpenId(row.id);
@@ -206,18 +252,27 @@ export default function UpiPaymentsPage() {
             Check each payment in your bank account, then confirm the order
           </p>
         </div>
-        <button
-          type="button"
+        <RefreshButton
           onClick={() => dispatch(loadUpiOrders())}
-          disabled={status === "loading"}
-          className="btn btn-secondary px-4 py-2.5 text-[0.68rem] disabled:opacity-60"
-        >
-          <RefreshCw
-            {...iconProps(14)}
-            className={status === "loading" ? "animate-spin" : ""}
-          />
-          Refresh
-        </button>
+          loading={status === "loading"}
+        />
+      </div>
+
+      <div className="mb-4 space-y-3">
+        <DatePresetButtons
+          presets={UPI_DATE_PRESETS}
+          activeKey={activePreset}
+          onSelect={(next, key) => {
+            setRange(next);
+            setActivePreset(key);
+          }}
+        />
+        <DateRangeFilter
+          fromDate={range.fromDate}
+          toDate={range.toDate}
+          onFromChange={changeDate("fromDate")}
+          onToChange={changeDate("toDate")}
+        />
       </div>
 
       <div className="mb-5 grid gap-3 sm:grid-cols-[12rem_minmax(0,24rem)_auto] sm:items-center">
@@ -260,8 +315,9 @@ export default function UpiPaymentsPage() {
           <button
             type="button"
             onClick={() => setSearchInput("")}
-            className="focus-ring justify-self-start rounded-sm px-3 py-2 text-[0.68rem] font-semibold tracking-wider text-brown-600 uppercase hover:bg-cream-200"
+            className="row-btn row-btn-red focus-ring justify-self-start px-3.5 py-2"
           >
+            <X {...iconProps(14)} />
             Clear
           </button>
         ) : null}
@@ -282,7 +338,9 @@ export default function UpiPaymentsPage() {
           columns={columns}
           rows={rows}
           emptyMessage={
-            query ? "No payments here match your search." : activeTab.empty
+            query || range.fromDate || range.toDate
+              ? "No payments here match your search and dates."
+              : activeTab.empty
           }
           onRowClick={openPayment}
         />

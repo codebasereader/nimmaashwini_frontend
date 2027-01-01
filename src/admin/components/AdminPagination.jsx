@@ -18,7 +18,7 @@ export default function AdminPagination({ pagination, onPrev, onNext, className 
           type="button"
           disabled={!pagination.hasPrevPage}
           onClick={onPrev}
-          className="focus-ring rounded-sm border border-cream-300 bg-white px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-olive-800 uppercase transition-colors hover:bg-olive-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="row-btn row-btn-blue focus-ring px-3.5 py-2"
         >
           Previous
         </button>
@@ -26,7 +26,7 @@ export default function AdminPagination({ pagination, onPrev, onNext, className 
           type="button"
           disabled={!pagination.hasNextPage}
           onClick={onNext}
-          className="focus-ring rounded-sm border border-cream-300 bg-white px-3 py-1.5 text-[0.65rem] font-semibold tracking-wider text-olive-800 uppercase transition-colors hover:bg-olive-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="row-btn row-btn-blue focus-ring px-3.5 py-2"
         >
           Next
         </button>

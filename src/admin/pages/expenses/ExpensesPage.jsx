@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { FileSpreadsheet, FileText, Plus, Receipt, Search } from "lucide-react";
+import { FileSpreadsheet, FileText, Plus, Receipt, RotateCcw, Search } from "lucide-react";
 import {
   clearExpenseCurrent,
   clearExpenseErrors,
@@ -18,6 +18,7 @@ import { useAdminEditById } from "../../lib/useAdminEditById";
 import AdminDataTable, { StatusPill } from "../../components/AdminDataTable";
 import { AdminInput, AdminSelect } from "../../components/AdminFormFields";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import DatePresetButtons from "../../components/DatePresetButtons";
 import DateRangeFilter, { defaultMonthRange } from "../../components/DateRangeFilter";
 import ExpenseFormDrawer from "../../components/ExpenseFormDrawer";
 
@@ -52,6 +53,7 @@ export default function ExpensesPage() {
   const [fromDate, setFromDate] = useState(defaultRange.fromDate);
   const [toDate, setToDate] = useState(defaultRange.toDate);
   const [appliedRange, setAppliedRange] = useState(defaultRange);
+  const [activePreset, setActivePreset] = useState(null);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [vendorId, setVendorId] = useState("");
@@ -111,11 +113,15 @@ export default function ExpensesPage() {
     setAppliedRange({ fromDate, toDate });
   };
 
-  const clearFilters = () => {
-    const range = defaultMonthRange();
+  const applyPreset = (range, key) => {
     setFromDate(range.fromDate);
     setToDate(range.toDate);
     setAppliedRange(range);
+    setActivePreset(key);
+  };
+
+  const clearFilters = () => {
+    applyPreset(defaultMonthRange(), null);
     setSearchInput("");
     setSearch("");
     setVendorId("");
@@ -260,7 +266,7 @@ export default function ExpensesPage() {
             type="button"
             onClick={() => handleExport("xlsx")}
             disabled={Boolean(exporting)}
-            className="btn btn-secondary shrink-0 px-4 py-2.5 text-[0.68rem] disabled:opacity-50"
+            className="row-btn row-btn-blue row-btn-lg focus-ring"
           >
             <FileSpreadsheet {...iconProps(16)} />
             {exporting === "xlsx" ? "Preparing…" : "Excel"}
@@ -269,7 +275,7 @@ export default function ExpensesPage() {
             type="button"
             onClick={() => handleExport("pdf")}
             disabled={Boolean(exporting)}
-            className="btn btn-secondary shrink-0 px-4 py-2.5 text-[0.68rem] disabled:opacity-50"
+            className="row-btn row-btn-red row-btn-lg focus-ring"
           >
             <FileText {...iconProps(16)} />
             {exporting === "pdf" ? "Preparing…" : "PDF"}
@@ -277,7 +283,7 @@ export default function ExpensesPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="btn btn-primary shrink-0 px-4 py-2.5 text-[0.68rem]"
+            className="row-btn row-btn-green row-btn-lg focus-ring"
           >
             <Plus {...iconProps(16)} />
             Add Expense
@@ -286,11 +292,19 @@ export default function ExpensesPage() {
       </div>
 
       <div className="mb-4 space-y-3">
+        <DatePresetButtons activeKey={activePreset} onSelect={applyPreset} />
+
         <DateRangeFilter
           fromDate={fromDate}
           toDate={toDate}
-          onFromChange={setFromDate}
-          onToChange={setToDate}
+          onFromChange={(date) => {
+            setFromDate(date);
+            setActivePreset(null);
+          }}
+          onToChange={(date) => {
+            setToDate(date);
+            setActivePreset(null);
+          }}
           onApply={applyDateRange}
           applying={status === "loading"}
         />
@@ -331,8 +345,9 @@ export default function ExpensesPage() {
           <button
             type="button"
             onClick={clearFilters}
-            className="focus-ring rounded-md border border-cream-300 bg-white px-3.5 py-2.5 text-[0.65rem] font-semibold tracking-wider text-brown-600 uppercase hover:bg-cream-100"
+            className="row-btn row-btn-orange row-btn-lg focus-ring"
           >
+            <RotateCcw {...iconProps(16)} />
             Reset
           </button>
         </div>
@@ -371,7 +386,7 @@ export default function ExpensesPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="btn btn-primary mt-6 px-5 py-2.5 text-[0.68rem]"
+            className="row-btn row-btn-green row-btn-lg focus-ring mt-6"
           >
             <Plus {...iconProps(16)} />
             Add Expense

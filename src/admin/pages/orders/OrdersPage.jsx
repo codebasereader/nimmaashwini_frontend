@@ -17,7 +17,10 @@ import { exportAdminOrders } from "../../../lib/orderExport";
 import AdminDataTable, { StatusPill } from "../../components/AdminDataTable";
 import AdminPagination from "../../components/AdminPagination";
 import { AdminInput, AdminSelect } from "../../components/AdminFormFields";
+import DatePresetButtons from "../../components/DatePresetButtons";
 import DateRangeFilter from "../../components/DateRangeFilter";
+import RefreshButton from "../../components/RefreshButton";
+import { DATE_PRESETS } from "../../lib/datePresets";
 import DemoDataNote from "../../components/DemoDataNote";
 import InvoiceButton from "../../components/InvoiceButton";
 import OrderActionButtons from "../../components/OrderActionButtons";
@@ -53,55 +56,9 @@ function formatDateTime(iso) {
   }
 }
 
-const DATE_PRESETS = [
-  { key: "today", label: "Today", tone: "row-btn-blue", getRange: getTodayRange },
-  { key: "yesterday", label: "Yesterday", tone: "row-btn-violet", getRange: getYesterdayRange },
-  { key: "this-month", label: "This Month", tone: "row-btn-green", getRange: getThisMonthRange },
-  { key: "3-months", label: "3 Months", tone: "row-btn-amber", getRange: () => getPastMonthsRange(3) },
-  { key: "6-months", label: "6 Months", tone: "row-btn-orange", getRange: () => getPastMonthsRange(6) },
-  { key: "1-year", label: "1 Year", tone: "row-btn-red", getRange: () => getPastMonthsRange(12) },
-];
-
-function toISODate(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function getTodayRange(reference = new Date()) {
-  return {
-    fromDate: toISODate(reference),
-    toDate: toISODate(reference),
-  };
-}
-
-function getYesterdayRange(reference = new Date()) {
-  const date = new Date(reference);
-  date.setDate(date.getDate() - 1);
-  return {
-    fromDate: toISODate(date),
-    toDate: toISODate(date),
-  };
-}
-
-function getThisMonthRange(reference = new Date()) {
-  return {
-    fromDate: toISODate(new Date(reference.getFullYear(), reference.getMonth(), 1)),
-    toDate: toISODate(reference),
-  };
-}
-
-function getPastMonthsRange(months, reference = new Date()) {
-  const to = new Date(reference);
-  const from = new Date(reference);
-  from.setMonth(from.getMonth() - (months - 1));
-  from.setDate(1);
-  return {
-    fromDate: toISODate(from),
-    toDate: toISODate(to),
-  };
-}
+const getThisMonthRange = DATE_PRESETS.find(
+  (preset) => preset.key === "this-month",
+).getRange;
 
 export default function OrdersPage() {
   const dispatch = useDispatch();
@@ -260,9 +217,16 @@ export default function OrdersPage() {
     setActivePreset(presetKey);
   };
 
-  const handlePresetClick = (preset) => {
-    const nextRange = preset.getRange();
-    applyDateRange(nextRange, preset.key);
+  const handleRefresh = () => {
+    // "Today" and "This Month" move on if the page was left open overnight.
+    const range = DATE_PRESETS.find(
+      (preset) => preset.key === activePreset,
+    )?.getRange();
+    if (range && range.toDate !== appliedRange.toDate) {
+      applyDateRange(range, activePreset);
+    } else {
+      dispatch(loadAdminOrders(listParams));
+    }
   };
 
   const handleExport = async () => {
@@ -471,6 +435,10 @@ export default function OrdersPage() {
               ) : null}
             </>
           )}
+          <RefreshButton
+            onClick={handleRefresh}
+            loading={status === "loading"}
+          />
           <button
             type="button"
             onClick={handleExport}
@@ -483,9 +451,9 @@ export default function OrdersPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="btn btn-primary shrink-0 px-4 py-2.5 text-[0.68rem]"
+            className="row-btn row-btn-green row-btn-lg focus-ring"
           >
-            <Plus {...iconProps(14)} />
+            <Plus {...iconProps(16)} />
             Add Order
           </button>
         </div>
@@ -500,21 +468,7 @@ export default function OrdersPage() {
       )}
 
       <div className="mb-4 space-y-3">
-        <div className="flex flex-wrap gap-2">
-          {DATE_PRESETS.map((preset) => (
-            <button
-              key={preset.key}
-              type="button"
-              onClick={() => handlePresetClick(preset)}
-              aria-pressed={activePreset === preset.key}
-              className={`row-btn ${preset.tone} focus-ring px-3.5 py-2 ${
-                activePreset === preset.key ? "row-btn-active" : ""
-              }`}
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
+        <DatePresetButtons activeKey={activePreset} onSelect={applyDateRange} />
 
         <DateRangeFilter
           fromDate={fromDate}
