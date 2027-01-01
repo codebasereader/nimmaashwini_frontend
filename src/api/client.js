@@ -1,7 +1,7 @@
 import { API_URL } from "../../config.js";
 
-function buildApiUrl(path) {
-  const base = API_URL.replace(/\/$/, "");
+function buildApiUrl(path, baseUrl = API_URL) {
+  const base = baseUrl.replace(/\/$/, "");
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   return `${base}${normalizedPath}`;
 }
@@ -27,7 +27,8 @@ export function setUnauthorizedHandler(handler) {
 }
 
 export async function apiRequest(path, options = {}) {
-  const { token, body, headers: customHeaders, ...fetchOptions } = options;
+  const { token, body, baseUrl, headers: customHeaders, ...fetchOptions } =
+    options;
 
   const headers = {
     ...customHeaders,
@@ -41,7 +42,7 @@ export async function apiRequest(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(buildApiUrl(path), {
+  const response = await fetch(buildApiUrl(path, baseUrl), {
     ...fetchOptions,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,

@@ -2,9 +2,10 @@ import { ChevronDown } from "lucide-react";
 import { iconProps } from "../lib/icons";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { createOrder } from "../api/orders";
+import { createUpiOrder } from "../api/upiOrders";
 import Seo from "../components/Seo";
 import { useCart } from "../context/CartContext";
 import { usePincodeAutofill } from "../hooks/usePincodeAutofill";
@@ -16,6 +17,7 @@ import {
   WHATSAPP_DISPLAY,
 } from "../lib/checkout";
 import { buildOrderPayload, validateCheckoutForm } from "../lib/order";
+import { UPI_ENABLED } from "../lib/upiPayment";
 import {
   defaultTransition,
   fadeUp,
@@ -113,6 +115,7 @@ function InternationalNotice({ items }) {
 
 export default function CheckoutPage() {
   const { items, itemCount, subtotal, subtotalDisplay } = useCart();
+  const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
@@ -158,6 +161,13 @@ export default function CheckoutPage() {
 
     try {
       const payload = buildOrderPayload(items, form, subtotal);
+
+      if (UPI_ENABLED) {
+        const order = await createUpiOrder(payload);
+        navigate(`/upi-payment/${order.id}`);
+        return;
+      }
+
       const data = await createOrder(payload);
 
       if (!data?.checkoutPageUrl) {
@@ -401,7 +411,9 @@ export default function CheckoutPage() {
                   >
                     {submitting
                       ? "Redirecting to Payment..."
-                      : `Pay ${subtotalDisplay}`}
+                      : UPI_ENABLED
+                        ? "Continue to Payment"
+                        : `Pay ${subtotalDisplay}`}
                   </motion.button>
                 </form>
               )}

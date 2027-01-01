@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Database,
   FileSpreadsheet,
+  IndianRupee,
   LayoutDashboard,
   LayoutList,
   LogOut,
@@ -15,7 +16,9 @@ import {
   Users,
 } from "lucide-react";
 import { logout } from "../../store/slices/authSlice";
+import { loadUpiOrders } from "../../store/slices/upiOrdersSlice";
 import { iconProps } from "../../lib/icons";
+import { UPI_ENABLED } from "../../lib/upiPayment";
 
 const SIDEBAR_KEY = "ashwini_admin_sidebar_collapsed";
 
@@ -42,6 +45,16 @@ const ADMIN_NAV_SECTIONS = [
         to: "/admin/orders",
         icon: ClipboardList,
       },
+      ...(UPI_ENABLED
+        ? [
+            {
+              id: "upi-payments",
+              label: "UPI Payments",
+              to: "/admin/upi-payments",
+              icon: IndianRupee,
+            },
+          ]
+        : []),
       {
         id: "expenses",
         label: "Expenses",
@@ -256,6 +269,17 @@ export function AdminSidebar({ collapsed, onToggle }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const user = useSelector((state) => state.auth.user);
+  const badges = {
+    "upi-payments": useSelector(
+      (state) =>
+        state.upiOrders.items.filter((item) => item.status === "under_review")
+          .length,
+    ),
+  };
+
+  useEffect(() => {
+    if (UPI_ENABLED) dispatch(loadUpiOrders());
+  }, [dispatch]);
 
   const handleLogout = () => {
     dispatch(logout());
@@ -360,6 +384,14 @@ export function AdminSidebar({ collapsed, onToggle }) {
                       />
                       {!collapsed && (
                         <span className="truncate">{item.label}</span>
+                      )}
+                      {!collapsed && badges[item.id] > 0 && (
+                        <span
+                          aria-label={`${badges[item.id]} to verify`}
+                          className="ml-auto shrink-0 rounded-full bg-terracotta-600 px-2 py-0.5 text-[0.62rem] tracking-normal text-white"
+                        >
+                          {badges[item.id]}
+                        </span>
                       )}
                     </>
                   )}

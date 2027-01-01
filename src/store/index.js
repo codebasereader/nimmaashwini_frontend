@@ -12,6 +12,7 @@ import productsReducer from "./slices/productsSlice";
 import vendorsReducer from "./slices/vendorsSlice";
 import customersReducer from "./slices/customersSlice";
 import invoiceSettingsReducer from "./slices/invoiceSettingsSlice";
+import upiOrdersReducer from "./slices/upiOrdersSlice";
 
 const store = configureStore({
   reducer: {
@@ -28,6 +29,7 @@ const store = configureStore({
     gstr1: gstr1Reducer,
     customers: customersReducer,
     invoiceSettings: invoiceSettingsReducer,
+    upiOrders: upiOrdersReducer,
   },
 });
 

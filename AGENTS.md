@@ -88,6 +88,12 @@ src/
 - International orders (`country !== "India"`) are not paid online; they build a WhatsApp message (`lib/checkout.js`).
 - Pincode autofill: `hooks/usePincodeAutofill.js` + `lib/pincodeLookup.js`.
 
+### UPI payment demo (local only)
+
+- `npm run dev` replaces PhonePe with a pay-by-UPI flow: `/checkout` → `/upi-payment/:orderId` → admin confirms in `/admin/upi-payments`. `UPI_ENABLED` in `lib/upiPayment.js` is always false in a production build.
+- Its endpoints are served by `dev/upiDemoServer.js` (a Vite dev plugin that saves to the git-ignored `.upi-demo/`), because the real backend doesn't have them yet. The contract is `docs/UPI_PAYMENT_BACKEND.md`.
+- UPI ID, name and number come from `.env.development`. To test the PhonePe checkout locally, set `VITE_UPI_PAYMENTS=false`; that creates real orders on the live API.
+
 ## Testing mode flag
 
 `TESTING_MODE` in `src/lib/siteNotice.js` is a single switch that shows the testing banner (`TestingNoticeBar`), the welcome pop-up (`TestingNoticePopup`, seen-state in `sessionStorage`). It no longer blocks payment on `CheckoutPage` (removed so WhatsApp confirmation could be tested with real payments). It is `false` since go-live (31 Dec 2026); don't change it as a side effect of other work.

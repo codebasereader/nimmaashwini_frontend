@@ -9,6 +9,8 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
   loading = false,
+  /** "danger" for destructive actions, "primary" for the rest. */
+  tone = "danger",
 }) {
   return (
     <AnimatePresence>
@@ -43,7 +45,11 @@ export default function ConfirmDialog({
                 type="button"
                 onClick={onConfirm}
                 disabled={loading}
-                className="btn rounded-sm bg-terracotta-600 px-5 py-2.5 text-[0.7rem] text-white hover:bg-terracotta-500 disabled:opacity-60"
+                className={`btn px-5 py-2.5 text-[0.7rem] disabled:opacity-60 ${
+                  tone === "primary"
+                    ? "btn-primary"
+                    : "rounded-sm bg-terracotta-600 text-white hover:bg-terracotta-500"
+                }`}
               >
                 {loading ? loadingLabel : confirmLabel}
               </button>
