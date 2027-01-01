@@ -17,6 +17,8 @@
 7. **Live product viewers** — [PRODUCT_VIEWERS_BACKEND.md](./PRODUCT_VIEWERS_BACKEND.md)
    Small and separate; can be done at any time.
 
+**Invoice website changed:** in the backend's copy of `invoiceData.js`, set `website` to `https://nimmaashwini.com/`, so the PDF sent on WhatsApp matches the admin download.
+
 The `invoice-code` folder sent with these files is the code that creates the invoice PDF (item 4). Its paths match `src/` in the frontend project. `SAMPLE_INVOICE.pdf` is for the template approval.
 
 Base rules for the WhatsApp message: [WHATSAPP_ORDER_CONFIRMATION_SCHEMA.md](./WHATSAPP_ORDER_CONFIRMATION_SCHEMA.md).

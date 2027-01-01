@@ -16,7 +16,7 @@ export const DEFAULT_SELLER = {
   ],
   mobile: "+91 6363250586, 08050108676",
   email: "ashwininaturalproducts@gmail.com",
-  website: "ashwininaturalproducts.com",
+  website: "https://nimmaashwini.com/",
 };
 
 const STATE_CODES = {
