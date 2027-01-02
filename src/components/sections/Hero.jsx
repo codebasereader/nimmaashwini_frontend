@@ -17,7 +17,7 @@ function HeroBranchDecor() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute top-0 left-0 z-[2] hidden opacity-25 md:block"
+      className="pointer-events-none absolute top-0 left-0 z-[2] hidden opacity-25 lg:block"
     >
       <img
         src="/herobg_anp.webp"
@@ -32,38 +32,38 @@ export default function Hero() {
   return (
     <section
       id="home"
-      className="relative overflow-hidden bg-olive-900 md:aspect-[2.5/1]"
+      className="relative overflow-hidden bg-olive-900 lg:aspect-[2.2/1]"
     >
       {/* Desktop: full-bleed background behind text */}
       <img
         src="/hersectionbgnew.webp"
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 hidden h-full w-full object-cover object-right md:block"
+        className="pointer-events-none absolute inset-0 z-0 hidden h-full w-full object-cover object-[right_35%] lg:block"
         fetchPriority="high"
         decoding="async"
       />
       <div
         aria-hidden="true"
-        className="hero-text-scrim pointer-events-none absolute inset-0 z-[1] hidden md:block"
+        className="hero-text-scrim pointer-events-none absolute inset-0 z-[1] hidden lg:block"
       />
 
       <HeroBranchDecor />
 
-      <div className="relative z-10 md:flex md:h-full md:items-center">
+      <div className="relative z-10 lg:flex lg:h-full lg:items-center">
         {/* Mobile: image stacked above the copy */}
-        <div className="md:hidden">
+        <div className="lg:hidden">
           <img
             src="/hersectionbgnew.webp"
             alt="Nimma Ashwini Natural essentials"
-            className="aspect-[4/3] w-full object-cover object-[72%_center]"
+            className="aspect-[4/3] w-full object-cover sm:aspect-[2/1] object-[90%_center]"
             fetchPriority="high"
             decoding="async"
           />
         </div>
 
-        <div className="container-ashwini py-10 md:py-10 lg:py-12">
-          <div className="md:grid md:w-full md:grid-cols-[minmax(0,44%)_1fr] md:items-center">
+        <div className="container-ashwini py-10 lg:py-12">
+          <div className="lg:grid lg:w-full lg:grid-cols-[minmax(0,44%)_1fr] lg:items-center">
             <motion.div
               className="relative z-10 max-w-xl"
               initial="hidden"
